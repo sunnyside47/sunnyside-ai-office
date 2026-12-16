@@ -161,7 +161,9 @@ async function start(){
   bind(el('assign'),async data=>{
     const brief=data.get('brief').trim();
     if(!brief) throw Error('업무 내용을 입력하세요.');
-    const task = {brief, agent:data.get('agent'), created:dbSDK.serverTimestamp()};
+    const assignedBy = auth.currentUser?.uid;
+    if (assignedBy !== owner) throw Error('관리자 계정으로 로그인해 주세요.');
+    const task = {brief, agent:data.get('agent'), assignedBy, created:dbSDK.serverTimestamp()};
     const next = dbSDK.push(path('tasks'));
     if (task.agent === pickle) {
       await syncPickle({['tasks/' + next.key]: task}, {newTask:true});
@@ -237,6 +239,7 @@ async function start(){
       const report=data.agents?.[task.agent]?.results?.[id];
       const row=line(tasks,'article','');
       line(row,'small',people[task.agent]+' · '+(report?.status||'대기'));
+      line(row,'small',task.assignedBy === owner ? '배정자 · 여비님' : '배정자 · 기록 없음');
       if(task.agent === tokyo) line(row,'small','업무 ID · '+id);
       line(row,'p',task.brief);
       if(report?.text) line(row,'p','결과 · '+report.text);
