@@ -220,26 +220,36 @@ async function start(){
   const path=key=>dbSDK.ref(db,'office/'+key);
   const tokyo = 'Ur0BjjIRRYS8zRsaVb54dMCA33I3';
   const pickle = 'JqDb7G5CrnVXQXh7ohEGuR2FaHg2';
-  const signalPath = 'agents/' + pickle + '/wake';
+  const muse = '8VPG4fiA16WAKDX53Unl6fe8tgW2';
+  const pollingAgents = [pickle, muse];
+  const signalPath = uid => 'agents/' + uid + '/wake';
   const officeRef = dbSDK.ref(db, 'office');
-  function pending(data, change) {
-    const results = data.agents?.[pickle]?.results || {};
+  function pending(data, uid, change) {
+    const results = data.agents?.[uid]?.results || {};
     return change.newTask || Object.entries(data.tasks || {}).some(([id, task]) =>
-      task.agent === pickle && id !== change.started && (!results[id]?.status || results[id].status === '대기')
+      task.agent === uid && id !== change.started && (!results[id]?.status || results[id].status === '대기')
     );
   }
-  async function syncPickle(updates = {}, change = {}) {
+  function wakeSignal(data, uid, change = {}) {
+    const current = data.agents?.[uid]?.wake;
+    return {
+      revision: (current?.revision || 0) + 1,
+      hasNewTask: pending(data, uid, change)
+    };
+  }
+  async function syncWake(agents, updates = {}, change = {}) {
     for (let attempt = 0; attempt < 4; attempt++) {
       const data = (await dbSDK.get(officeRef)).val() || {};
-      const current = data.agents?.[pickle]?.wake;
-      const hasNewTask = pending(data, change);
-      if (!Object.keys(updates).length && current?.hasNewTask === hasNewTask) return;
-      const revision = (current?.revision || 0) + 1;
+      const changes = {...updates};
+      for (const uid of agents) {
+        const signal = wakeSignal(data, uid, change);
+        if (Object.keys(updates).length || data.agents?.[uid]?.wake?.hasNewTask !== signal.hasNewTask) {
+          changes[signalPath(uid)] = signal;
+        }
+      }
+      if (!Object.keys(changes).length) return;
       try {
-        await dbSDK.update(officeRef, {
-          ...updates,
-          [signalPath]: {revision, hasNewTask}
-        });
+        await dbSDK.update(officeRef, changes);
         return;
       } catch (error) {
         if (error.code !== 'PERMISSION_DENIED' || attempt === 3) throw error;
@@ -261,7 +271,6 @@ async function start(){
   for(const [uid,name] of Object.entries(people)){
     if(uid!==owner) el('assign').elements.agent.add(new Option(name,uid));
   }
-  const muse='8VPG4fiA16WAKDX53Unl6fe8tgW2';
   const staff=[pickle,tokyo,muse];
   const roles=['실무운영실장','비서실장','글로벌콘텐츠실장'];
   const expertise=['공식 요강·비용·실행 가능성','일정·우선순위·수치 검증','해외 사례·SNS 데이터·콘텐츠'];
@@ -343,7 +352,9 @@ async function start(){
         if(item.agent===tokyo)updates['tokyoQueue/'+item.key]=true;
       }
     }
-    if(first.includes(pickle))await syncPickle(updates,{newTask:true});else await dbSDK.update(officeRef,updates);
+    const recipients = first.filter(uid => pollingAgents.includes(uid));
+    if (recipients.length) await syncWake(recipients, updates, {newTask:true});
+    else await dbSDK.update(officeRef, updates);
     form.reset();manual=false;el('compose').close();seat='';filter='전체';refresh();
     el('feedback').textContent='등록 완료 · '+modes[mode]+' / '+first.map(u=>people[u]).join(', ');
   });
@@ -355,7 +366,7 @@ async function start(){
 
   function nextAssignments(data) {
     const changes = {};
-    let notifyPickle = false;
+    const recipients = new Set();
     for (const project of Object.values(data.projects || {})) {
       if (!ready(data, project)) continue;
       const stage = project.current + 1;
@@ -363,7 +374,7 @@ async function start(){
         if (data.tasks?.[key]) continue;
         changes['tasks/' + key] = makeTask(project, stage, agent);
         if (agent === tokyo) changes['tokyoQueue/' + key] = true;
-        if (agent === pickle) notifyPickle = true;
+        if (pollingAgents.includes(agent)) recipients.add(agent);
       }
       changes['projects/' + project.id + '/current'] = stage;
     }
@@ -371,11 +382,9 @@ async function start(){
 
     // The existing Firebase revision rule rejects stale writes from another owner tab.
     // Recompute the stage and the signal from one snapshot on every retry.
-    const previous = data.agents?.[pickle]?.wake;
-    changes[signalPath] = {
-      revision: (previous?.revision || 0) + 1,
-      hasNewTask: notifyPickle || pending(data, {})
-    };
+    // Keep the Pickle revision check for every stage transition.
+    changes[signalPath(pickle)] = wakeSignal(data, pickle, {newTask: recipients.has(pickle)});
+    if (recipients.has(muse)) changes[signalPath(muse)] = wakeSignal(data, muse, {newTask:true});
     return changes;
   }
 
@@ -500,9 +509,9 @@ async function start(){
       return authSDK.signOut(auth);
     }
     el('identity').textContent=people[uid];
-    if (uid === owner || uid === pickle) {
-      syncPickle().catch(() => {
-        if (auth.currentUser?.uid === uid) el('notice').textContent='피클 대기 신호 동기화 실패 · 새로고침해 주세요.';
+    if (uid === owner || pollingAgents.includes(uid)) {
+      syncWake(uid === owner ? pollingAgents : [uid]).catch(() => {
+        if (auth.currentUser?.uid === uid) el('notice').textContent='업무 대기 신호 동기화 실패 · 새로고침해 주세요.';
       });
     }
     session=uid;el('new').hidden=el('assign').hidden=uid!==owner;
@@ -556,8 +565,8 @@ async function start(){
         if(task.project&&values.get('status')==='완료'&&!values.get('result').trim())throw Error('다음 단계에 전달할 결과를 작성하세요.');
         const resultPath = 'agents/' + uid + '/results/' + id;
         const result = {status:values.get('status'), text:values.get('result'), updated:dbSDK.serverTimestamp()};
-        if (uid === pickle) {
-          await syncPickle({[resultPath]:result}, {started:id});
+        if (pollingAgents.includes(uid)) {
+          await syncWake([uid], {[resultPath]:result}, {started:id});
         } else {
           if (uid === tokyo && data.tokyoQueue?.[id] === true) {
             await dbSDK.update(officeRef, {[resultPath]:result, ['tokyoQueue/' + id]:null});
