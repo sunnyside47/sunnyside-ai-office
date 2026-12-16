@@ -347,34 +347,66 @@ async function start(){
     form.reset();manual=false;el('compose').close();seat='';filter='전체';refresh();
     el('feedback').textContent='등록 완료 · '+modes[mode]+' / '+first.map(u=>people[u]).join(', ');
   });
-  function ready(d,p){
-    return p.approvedBy===owner&&p.stages[p.current+1]&&p.stages[p.current].items.every(({key})=>statusOf(d,key)==='완료'&&resultOf(d,key).text?.trim());
+  function ready(data, project) {
+    const current = project.stages[project.current];
+    return project.approvedBy === owner && project.stages[project.current + 1] &&
+      current.items.every(({key}) => statusOf(data, key) === '완료' && resultOf(data, key).text?.trim());
   }
-  async function advance(){
-    if(advancing||session!==owner||!Object.values(snapshot.projects||{}).some(p=>ready(snapshot,p)))return;
-    advancing=true;
-    try{
-      await dbSDK.runTransaction(officeRef,d=>{
-        if(!d||auth.currentUser?.uid!==owner)return;
-        let changed=false;
-        for(const p of Object.values(d.projects||{})){
-          if(!ready(d,p))continue;
-          const stage=p.current+1;
-          for(const {key,agent} of p.stages[stage].items){
-            if(d.tasks[key])throw Error('이미 배정된 단계입니다.');
-            d.tasks[key]=makeTask(p,stage,agent);
-            if(agent===tokyo)(d.tokyoQueue??={})[key]=true;
-            if(agent===pickle){
-              const a=((d.agents??={})[pickle]??={});
-              a.wake={revision:(a.wake?.revision||0)+1,hasNewTask:true};
-            }
-          }
-          p.current=stage;changed=true;
+
+  function nextAssignments(data) {
+    const changes = {};
+    let notifyPickle = false;
+    for (const project of Object.values(data.projects || {})) {
+      if (!ready(data, project)) continue;
+      const stage = project.current + 1;
+      for (const {key, agent} of project.stages[stage].items) {
+        if (data.tasks?.[key]) continue;
+        changes['tasks/' + key] = makeTask(project, stage, agent);
+        if (agent === tokyo) changes['tokyoQueue/' + key] = true;
+        if (agent === pickle) notifyPickle = true;
+      }
+      changes['projects/' + project.id + '/current'] = stage;
+    }
+    if (!Object.keys(changes).length) return null;
+
+    // The existing Firebase revision rule rejects stale writes from another owner tab.
+    // Recompute the stage and the signal from one snapshot on every retry.
+    const previous = data.agents?.[pickle]?.wake;
+    changes[signalPath] = {
+      revision: (previous?.revision || 0) + 1,
+      hasNewTask: notifyPickle || pending(data, {})
+    };
+    return changes;
+  }
+
+  async function advance() {
+    if (advancing || session !== owner ||
+        !Object.values(snapshot.projects || {}).some(project => ready(snapshot, project))) return;
+    advancing = true;
+    const feedback = el('feedback');
+    feedback.textContent = '다음 단계 배정 중…';
+    try {
+      for (let attempt = 0; attempt < 3; attempt++) {
+        const data = (await dbSDK.get(officeRef)).val() || {};
+        if (auth.currentUser?.uid !== owner) return;
+        const updates = nextAssignments(data);
+        if (!updates) {
+          feedback.textContent = '';
+          return;
         }
-        if(changed)return d;
-      },{applyLocally:false});
-    }catch(e){el('notice').textContent='후속 배정 대기 · 30초 뒤 다시 시도합니다.'}
-    finally{advancing=false}
+        try {
+          await dbSDK.update(officeRef, updates);
+          feedback.textContent = '다음 단계 배정 완료 · 회의실에서 확인하세요.';
+          return;
+        } catch (error) {
+          if (error.code !== 'PERMISSION_DENIED' || attempt === 2) throw error;
+        }
+      }
+    } catch (error) {
+      feedback.textContent = '후속 배정 실패 (' + (error.code || error.message) + ') · 30초 뒤 재시도합니다.';
+    } finally {
+      advancing = false;
+    }
   }
   setInterval(advance,30000);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)advance()});
@@ -402,6 +434,11 @@ async function start(){
     for(const p of Object.values(d.projects||{}).reverse()){
       const card=line(room,'article','');
       line(card,'strong',modes[p.mode]+' · '+p.brief);
+      if (uid === owner && ready(d, p)) {
+        const retry = line(card, 'button', '다음 단계 배정 다시 확인');
+        retry.className = 'muted';
+        retry.onclick = advance;
+      }
       for(const [i,s] of p.stages.entries()){
         const detail=line(card,'details','');detail.open=i===p.current;
         line(detail,'summary',(i+1)+'단계 · '+s.kind+' · '+(i>p.current?'배정 전':s.items.every(o=>statusOf(d,o.key)==='완료')?'완료':'진행 중'));
