@@ -115,6 +115,7 @@ async function start(){
   const auth=authSDK.getAuth(app);
   const db=dbSDK.getDatabase(app);
   const path=key=>dbSDK.ref(db,'office/'+key);
+  const tokyo = 'Ur0BjjIRRYS8zRsaVb54dMCA33I3';
   const pickle = 'JqDb7G5CrnVXQXh7ohEGuR2FaHg2';
   const signalPath = 'agents/' + pickle + '/wake';
   const officeRef = dbSDK.ref(db, 'office');
@@ -165,7 +166,11 @@ async function start(){
     if (task.agent === pickle) {
       await syncPickle({['tasks/' + next.key]: task}, {newTask:true});
     } else {
-      await dbSDK.set(next, task);
+      if (task.agent === tokyo) {
+        await dbSDK.update(officeRef, {['tasks/' + next.key]:task, ['tokyoQueue/' + next.key]:true});
+      } else {
+        await dbSDK.set(next, task);
+      }
     }
     el('assign').reset();
   });
@@ -232,6 +237,7 @@ async function start(){
       const report=data.agents?.[task.agent]?.results?.[id];
       const row=line(tasks,'article','');
       line(row,'small',people[task.agent]+' · '+(report?.status||'대기'));
+      if(task.agent === tokyo) line(row,'small','업무 ID · '+id);
       line(row,'p',task.brief);
       if(report?.text) line(row,'p','결과 · '+report.text);
       if(task.agent!==uid) continue;
@@ -246,7 +252,11 @@ async function start(){
         if (uid === pickle) {
           await syncPickle({[resultPath]:result}, {started:id});
         } else {
-          await dbSDK.set(path(resultPath), result);
+          if (uid === tokyo && data.tokyoQueue?.[id] === true) {
+            await dbSDK.update(officeRef, {[resultPath]:result, ['tokyoQueue/' + id]:null});
+          } else {
+            await dbSDK.set(path(resultPath), result);
+          }
         }
       });
     }
@@ -256,3 +266,4 @@ async function start(){
 start().catch(()=>el('connection').textContent='Firebase 로드 실패 · 인터넷 연결과 브라우저 설정을 확인하세요.');
 </script>
 </html>
+
