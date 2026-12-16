@@ -345,8 +345,16 @@ async function start(){
       const stages=(mode==='joint'?['역할 분담','종합']:['독립 의견','상호 검토','종합']).map(kind=>({
         kind,items:(kind==='종합'?[tokyo]:first).map(agent=>({agent,key:dbSDK.push(path('tasks')).key}))
       }));
-      const p={id,brief,mode,stages,current:0,approvedBy:owner,created:dbSDK.serverTimestamp()};
+      const p={id,brief,mode,stages,current:0,approvedBy:owner,backgroundHandoff:true,created:dbSDK.serverTimestamp()};
       updates['projects/'+id]=p;
+      updates['handoffQueue/'+id]=true;
+      for (let stage = 1; stage < stages.length; stage++) {
+        for (const item of stages[stage].items) {
+          const template = makeTask(p, stage, item.agent);
+          delete template.created;
+          updates['handoffTasks/'+item.key]=template;
+        }
+      }
       for(const item of stages[0].items){
         updates['tasks/'+item.key]=makeTask(p,0,item.agent);
         if(item.agent===tokyo)updates['tokyoQueue/'+item.key]=true;
@@ -360,7 +368,7 @@ async function start(){
   });
   function ready(data, project) {
     const current = project.stages[project.current];
-    return project.approvedBy === owner && project.stages[project.current + 1] &&
+    return !project.backgroundHandoff && project.approvedBy === owner && project.stages[project.current + 1] &&
       current.items.every(({key}) => statusOf(data, key) === '완료' && resultOf(data, key).text?.trim());
   }
 
