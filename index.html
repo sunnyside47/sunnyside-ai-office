@@ -277,6 +277,28 @@ async function start(){
   const modes={solo:'개별',joint:'협업',debate:'토론'};
   const form=el('assign'),f=form.elements;
   let manual=false,filter='전체',seat='',snapshot={},session='',advancing=false;
+  function timedReport(previous,status,text,now){
+    const next={status,text,updated:now};
+    if(Number.isFinite(previous?.startedAt)) next.startedAt=previous.startedAt;
+    else if(status==='진행 중' && previous?.status!=='진행 중' && previous?.status!=='완료' && !previous?.completedAt) next.startedAt=now;
+    if(Number.isFinite(previous?.completedAt)) next.completedAt=previous.completedAt;
+    else if(status==='완료' && previous?.status!=='완료') next.completedAt=now;
+    return next;
+  }
+  function showTiming(parent,task,r){
+    const times=[task?.created,r?.startedAt,r?.completedAt];
+    if(!times.some(Number.isFinite))return;
+    const fmt=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Seoul',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'});
+    const box=line(parent,'details','');
+    line(box,'summary','처리 시각 보기 (한국 시간)').style.cursor='pointer';
+    times.forEach((v,i)=>line(box,'small',['배정','최초 착수','최초 완료'][i]+' · '+(Number.isFinite(v)?fmt.format(v):'기록 없음')));
+    const [a,b,c]=times;
+    for(const [title,x,y] of [['배정 → 착수',a,b],['착수 → 완료',b,c],['배정 → 완료',a,c]]){
+      if(!Number.isFinite(x)||!Number.isFinite(y)||y<x)continue;
+      const s=Math.floor((y-x)/1000);
+      line(box,'small',title+' · '+Math.floor(s/60)+'분 '+s%60+'초');
+    }
+  }
   const resultOf=(d,id)=>d.agents?.[d.tasks?.[id]?.agent]?.results?.[id];
   const statusOf=(d,id)=>resultOf(d,id)?.status||'대기';
   const selected=()=>staff.filter(uid=>el('team').querySelector('[value="'+uid+'"]').checked);
@@ -462,6 +484,7 @@ async function start(){
         if(i>p.current)continue;
         for(const {agent,key} of s.items){
           line(detail,'strong',people[agent]+' · '+statusOf(d,key));
+          showTiming(detail,d.tasks?.[key],resultOf(d,key));
           line(detail,'p',resultOf(d,key)?.text||'결과 대기');
         }
       }
@@ -560,6 +583,7 @@ async function start(){
       line(row,'small',people[task.agent]+' · '+(report?.status||'대기'));
       line(row,'small',task.assignedBy === owner ? '배정자 · 여비님' : '배정자 · 기록 없음');
       if(task.agent === tokyo) line(row,'small','업무 ID · '+id);
+      showTiming(row,task,report);
       line(row,'p',task.brief);
       if(report?.text) line(row,'p','결과 · '+report.text);
       if(task.agent!==uid) continue;
@@ -572,7 +596,7 @@ async function start(){
       bind(form,async values=>{
         if(task.project&&values.get('status')==='완료'&&!values.get('result').trim())throw Error('다음 단계에 전달할 결과를 작성하세요.');
         const resultPath = 'agents/' + uid + '/results/' + id;
-        const result = {status:values.get('status'), text:values.get('result'), updated:dbSDK.serverTimestamp()};
+        const result = timedReport(report,values.get('status'),values.get('result'),dbSDK.serverTimestamp());
         if (pollingAgents.includes(uid)) {
           await syncWake([uid], {[resultPath]:result}, {started:id});
         } else {
