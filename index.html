@@ -80,6 +80,12 @@ details.task-times>small{display:block;line-height:1.55;margin:3px 0;font-varian
 details.task-times>small:nth-of-type(4){border-top:1px solid #cadad3;padding-top:5px}
 #delays section{padding:16px;background:#fff5df;color:#71401c;border-radius:15px;margin-bottom:16px;border:1px solid #efcf93;overflow-wrap:anywhere}
 #delays p{margin:7px 0}#delays small{display:block}#delays button{margin:6px 6px 0 0;font-size:14px;padding:10px;min-height:44px}
+#pulsePanel{margin:12px 0 20px;padding:10px 16px;background:white;border:1px solid #dbe4da;border-radius:14px}
+#pulsePanel summary{font-weight:600;cursor:pointer;font-size:14px}
+#pulseStats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr));gap:10px;margin:10px 0}
+#pulseStats section{background:#f3f6ef;padding:12px;border-radius:10px}
+#pulseStats small{display:block;line-height:1.7}
+.seats small[id^=pulse-]{font-size:12px;word-break:keep-all}
 </style>
 <header><span class="logo">☀</span><strong>Sunnyside AI Office</strong><nav><small id="identity"></small><button id="logout" hidden>로그아웃</button></nav></header>
 <main>
@@ -155,6 +161,7 @@ details.task-times>small:nth-of-type(4){border-top:1px solid #cadad3;padding-top
  <g fill="#263e40"><ellipse cx="-22" cy="105" rx="4" ry="6"/><ellipse cx="22" cy="105" rx="4" ry="6"/></g><path d="M-7 116q7 9 14 0" stroke="#263e40" stroke-width="3" stroke-linecap="round" fill="none"/>
  <g fill="#f69f8b"><ellipse cx="-35" cy="117" rx="8" ry="4"/><ellipse cx="35" cy="117" rx="8" ry="4"/></g><circle cx="42" cy="58" r="10" fill="#fff"/><circle cx="53" cy="69" r="10" fill="#fff"/><circle cx="42" cy="80" r="10" fill="#fff"/><circle cx="31" cy="69" r="10" fill="#fff"/><circle cx="42" cy="69" r="8" fill="#ffba39"/><path d="M-52 194L-61 144Q-62 136 -53 136H53Q62 136 61 144L52 194Z" fill="#fff6df" stroke="#665849" stroke-width="3"/><rect x="-65" y="192" width="130" height="6" rx="3" fill="#665849"/><circle cy="166" r="9" fill="#9066bd"/>
  <path d="M92 168q28 -4 16 14q-6 6 -16 2" fill="none" stroke="#9066bd" stroke-width="6"/><rect x="70" y="161" width="29" height="35" rx="7" fill="#9066bd"/><path d="M83 153q-5 -5 0 -13" stroke="white" stroke-width="3" fill="none"/></g><use href="#pot" transform="translate(414 176) scale(.7)"/><use href="#books" x="753" y="184"/></svg><div class="seats" id="seats"></div></div>
+<details id="pulsePanel" hidden><summary>감지 기록 · 최근 24시간</summary><div id="pulseStats"></div><small>한국 시간 · 인증 없는 참고용 수신 기록입니다. 전송 실패도 공백으로 표시됩니다. 분당 첫 신호만 집계하며, 예상 건수는 관측 기간과 설정 주기로 계산해 100%를 넘을 수 있습니다. 도쿄는 업무 완료 시각만 표시합니다.</small></details>
 <div class="bar"><div><h1>업무 보드</h1><small id="sync"></small> <small id="date"></small></div>
 <div class="flex"><button class="muted" id="talk">공용 대화 ↓</button><button id="new" hidden>＋ 새 업무 배정</button></div></div>
 <p id="feedback" role="status"></p>
@@ -393,6 +400,50 @@ async function start(){
   }
   const captions={wait:'10분 더 기다리기',skip:'제외 후 진행',[tokyo]:'도쿄에게 재배정',[pickle]:'피클에게 재배정'};
   let alertVersion='',acting=false;
+  let pulseData={},pulseState='연결 중';
+  function pulseStats(records,period,now){
+    const day=86400000;
+    const all=Object.values(records||{}).filter(r=>Number.isFinite(r?.at)&&r.at<=now+5000&&typeof r.ok==='boolean').sort((a,b)=>a.at-b.at);
+    const last=all.at(-1);
+    if(!last)return null;
+    const start=Math.max(now-day,all[0].at),recent=all.filter(r=>r.at>now-day);
+    const spans=recent.slice(1).map((r,i)=>r.at-recent[i].at);
+    const gap=Math.max(0,now-last.at);
+    const expected=Math.max(1,Math.ceil((now-start)/(period*60000)));
+    return {last,gap,count:recent.length,errors:recent.filter(r=>!r.ok).length,expected,partial:now-start<day,
+      longest:Math.max(0,...spans,Math.min(day,gap),(recent[0]?.at??now)-start),
+      avg:spans.length?spans.reduce((a,b)=>a+b,0)/spans.length:null};
+  }
+  function paintPulse(){
+    const panel=el('pulsePanel');
+    panel.hidden=session!==owner;
+    if(panel.hidden)return;
+    const clock=ms=>new Date(ms).toLocaleTimeString('ko-KR',{timeZone:'Asia/Seoul',hour12:false});
+    const dur=ms=>ms==null?'—':Math.floor(ms/60000)+'분 '+Math.floor(ms/1000)%60+'초';
+    const stats=el('pulseStats');stats.replaceChildren();
+    for(const [uid,name,period,limits] of [[pickle,'pickle',5,[7,10,15]],[muse,'muse',1,[3,5,10]]]){
+      const v=pulseStats(pulseData[name],period,nowMs());
+      const level=v?limits.filter(x=>v.gap>=x*minute).length:0;
+      const state=pulseState||(!v?'수신 기록 없음':level?['','지연','주의','중단 의심'][level]:v.last.ok?'정상 수신':'조회 실패');
+      const short=el('pulse-'+uid);
+      if(short){
+        short.textContent=state+(v?' · '+Math.floor(v.gap/minute)+'분 전':'');
+        short.style.color=level||v&&!v.last.ok?'#943e21':'#46645b';
+      }
+      const row=line(stats,'section','');
+      line(row,'strong',people[uid]+' · '+state);
+      if(!v)continue;
+      line(row,'small','최근 수신 '+clock(v.last.at)+' · '+dur(v.gap)+' 전 · 조회 '+(v.last.ok?'성공':'실패'));
+      line(row,'small',(v.partial?'관측 시작 이후':'최근 24시간')+' · 수신 '+v.count+' / 예상 약 '+v.expected+'건 ('+Math.round(100*v.count/v.expected)+'%) · 조회 실패 '+v.errors+'건');
+      line(row,'small','최장 공백 '+dur(v.longest)+' · 평균 간격 '+dur(v.avg));
+    }
+    const tok=el('pulse-'+tokyo);
+    if(tok){
+      const last=Math.max(0,...Object.values(snapshot.agents?.[tokyo]?.results||{}).map(r=>Number(r?.completedAt)||0));
+      tok.textContent='Gmail 방식'+(last?' · 최근 완료 '+new Date(last).toLocaleString('ko-KR',{timeZone:'Asia/Seoul',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false}):'');
+    }
+  }
+  setInterval(paintPulse,15000);
   function delays(){
     const box=el('delays'),now=nowMs(),d=snapshot;
     const list=session===owner?Object.keys(d.tasks||{}).filter(id=>eligible(d,id,now)).map(id=>{
@@ -583,9 +634,11 @@ async function start(){
       const count=s=>mine.filter(([id])=>statusOf(d,id)===s).length;
       const b=line(el('seats'),'button',people[u]);
       line(b,'span',roles[i]);line(b,'small','대기 '+count('대기')+' · 진행 중 '+count('진행 중')+' · 확인 '+count('확인 요청'));
+      if(uid===owner)line(b,'small','').id='pulse-'+u;
       b.classList.toggle('active',seat===u);b.setAttribute('aria-pressed',seat===u);
       b.onclick=()=>{seat=seat===u?'':u;filter='전체';refresh()};
     });
+    paintPulse();
     el('filters').replaceChildren();
     for(const name of ['전체','대기','진행 중','확인 요청','완료','회의실']){
       const n=entries.filter(([id,t])=>(!seat||seat===t.agent)&&(name==='전체'||statusOf(d,id)===name)).length;
@@ -651,6 +704,7 @@ async function start(){
   authSDK.onAuthStateChanged(auth,user=>{
     el('compose').close();session='';snapshot={};manual=false;seat='';filter='전체';lastTasks='';
     el('feedback').textContent='';el('room').replaceChildren();el('seats').replaceChildren();
+    pulseState="연결 중";pulseData={};paintPulse();
     delays();
     unsubscribe.forEach(stop=>stop());
     unsubscribe=[];
@@ -673,6 +727,10 @@ async function start(){
       });
     }
     unsubscribe.push(dbSDK.onValue(dbSDK.ref(db,'.info/serverTimeOffset'),s=>{offset=Number(s.val())||0}));
+    if(uid===owner)unsubscribe.push(dbSDK.onValue(dbSDK.ref(db,'officePulse'),snap=>{
+      if(session!==owner)return;
+      pulseData=snap.val()||{};pulseState='';paintPulse();
+    },()=>{pulseState='연결 확인 필요';pulseData={};paintPulse()}));
     session=uid;el('new').hidden=el('assign').hidden=uid!==owner;
     el('office').hidden=false;
     unsubscribe.push(dbSDK.onValue(dbSDK.ref(db,'.info/connected'),snap=>{
