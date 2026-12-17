@@ -78,6 +78,8 @@ article>small{display:block}#reason{display:block;margin-bottom:8px}#resetChoice
 details.task-times{padding:8px 10px;margin:8px 0;background:#eef4f1}
 details.task-times>small{display:block;line-height:1.55;margin:3px 0;font-variant-numeric:tabular-nums;white-space:normal}
 details.task-times>small:nth-of-type(4){border-top:1px solid #cadad3;padding-top:5px}
+#delays section{padding:16px;background:#fff5df;color:#71401c;border-radius:15px;margin-bottom:16px;border:1px solid #efcf93;overflow-wrap:anywhere}
+#delays p{margin:7px 0}#delays small{display:block}#delays button{margin:6px 6px 0 0;font-size:14px;padding:10px;min-height:44px}
 </style>
 <header><span class="logo">☀</span><strong>Sunnyside AI Office</strong><nav><small id="identity"></small><button id="logout" hidden>로그아웃</button></nav></header>
 <main>
@@ -169,7 +171,7 @@ details.task-times>small:nth-of-type(4){border-top:1px solid #cadad3;padding-top
 <button type="submit">업무 등록</button>
 </form></dialog>
 <div class="grid"><section>
-<div id="filters"></div><div id="room"></div><div id="tasks"></div></section>
+<div id="delays" role="status" hidden></div><div id="filters"></div><div id="room"></div><div id="tasks"></div></section>
 <aside><h2>공용 대화</h2><div id="feed"></div>
 <form id="chat"><textarea name="message" aria-label="메시지" placeholder="메시지를 입력하세요" maxlength="10000" required></textarea><button>보내기</button></form>
 </aside></div></div>
@@ -243,6 +245,7 @@ async function start(){
   async function syncWake(agents, updates = {}, change = {}) {
     for (let attempt = 0; attempt < 4; attempt++) {
       const data = (await dbSDK.get(officeRef)).val() || {};
+      if(change.started&&data.tasks?.[change.started]?.agent!==agents[0])throw Error('배정이 변경되었습니다. 작업을 중지하세요.');
       const changes = {...updates};
       for (const uid of agents) {
         const signal = wakeSignal(data, uid, change);
@@ -315,6 +318,120 @@ async function start(){
     const c=line(label,'input','');c.type='checkbox';c.value=uid;c.checked=true;
     label.append(people[uid]);
   });
+  // Delay measures board status, never a scheduler heartbeat.
+  const minute=60000;
+  let offset=0;
+  const nowMs=()=>Date.now()+offset;
+  function eligible(d,id,now){
+    const t=d.tasks?.[id],r=resultOf(d,id);
+    if(!t||t.agent!==muse||t.assignedBy!==owner||!Number.isFinite(t.created)||
+       now-t.created<5*minute||statusOf(d,id)!=='대기'||r?.startedAt||r?.completedAt||r?.text)return false;
+    if(!t.project)return true;
+    const p=d.projects?.[t.project];
+    return !!(p&&p.id===t.project&&p.approvedBy===owner&&p.current===t.stage&&
+      p.stages[t.stage]?.items.some(o=>o.key===id&&o.agent===muse));
+  }
+  function choices(d,id,now){
+    if(!eligible(d,id,now))return [];
+    const t=d.tasks[id],age=now-t.created;
+    if(age<15*minute||t.deferUntil>now)return [];
+    const p=d.projects?.[t.project],options=['wait'];
+    if(!p)return [...options,pickle,tokyo];
+    const others=p.stages[t.stage].items.filter(o=>o.key!==id);
+    for(const u of [pickle,tokyo]){
+      if(!p.stages.slice(0,-1).some(s=>s.items.some(o=>o.agent===u)))options.push(u);
+    }
+    if(others.length&&others.every(o=>statusOf(d,o.key)==='완료'&&resultOf(d,o.key)?.text?.trim())&&
+      p.stages.at(-1).kind==='종합'&&t.stage<p.stages.length-1)options.push('skip');
+    return options;
+  }
+  function decide(d,id,action,key,now){
+    if(!choices(d,id,now).includes(action))return;
+    const t=d.tasks[id],p=d.projects?.[t.project];
+    if(action==='wait'){t.deferUntil=now+10*minute;return d}
+    if(!key||d.tasks[key]||d.handoffTasks?.[key])return;
+    const skip=action==='skip',agent=skip?tokyo:action;
+    const note=skip?'여비님이 뮤즈 미착수 건을 제외했습니다. 남은 결과만 종합하고 누락된 의견과 한계를 명시하세요.':
+      '여비님이 뮤즈 담당 업무를 '+people[agent]+'에게 재배정했습니다. 원래 뮤즈의 역할을 대신 수행하세요.';
+    if(p){
+      const stage=p.stages[t.stage];
+      p.decisions??={};p.decisions[id]={note,at:now,stage:t.stage};
+      if(skip){
+        stage.items=stage.items.filter(o=>o.key!==id);
+        for(const s of p.stages.slice(t.stage+1))for(const o of s.items){
+          if(d.tasks[o.key])return;
+          if(d.handoffTasks)delete d.handoffTasks[o.key];
+        }
+        p.stages.splice(t.stage+1,Infinity,{kind:'종합',items:[{agent,key}]});
+        p.current=t.stage+1;
+        if(d.handoffQueue)delete d.handoffQueue[p.id];
+      }else{
+        Object.assign(stage.items.find(o=>o.key===id),{agent,key});
+        for(let i=t.stage+1;i<p.stages.length-1;i++){
+          for(const o of p.stages[i].items)if(o.agent===muse){
+            const template=d.handoffTasks?.[o.key];
+            if(p.backgroundHandoff&&(!template||template.agent!==muse||template.project!==p.id))return;
+            o.agent=agent;
+            if(template){template.agent=agent;template.brief=note+'\n'+template.brief}
+          }
+        }
+      }
+    }
+    const next=skip?makeTask(p,p.current,agent):{...t,agent};
+    delete next.deferUntil;
+    next.brief=note+'\n\n'+next.brief;
+    next.created=dbSDK.serverTimestamp();
+    next.replaces=id;
+    (d.delayHistory??={})[id]={agent:muse,created:t.created,at:now,action,replacement:key};
+    delete d.tasks[id];d.tasks[key]=next;
+    if(agent===tokyo)(d.tokyoQueue??={})[key]=true;
+    for(const u of [muse,agent])if(pollingAgents.includes(u)){
+      const signal=wakeSignal(d,u);
+      ((d.agents??={})[u]??={}).wake=signal;
+    }
+    return d;
+  }
+  const captions={wait:'10분 더 기다리기',skip:'제외 후 진행',[tokyo]:'도쿄에게 재배정',[pickle]:'피클에게 재배정'};
+  let alertVersion='',acting=false;
+  function delays(){
+    const box=el('delays'),now=nowMs(),d=snapshot;
+    const list=session===owner?Object.keys(d.tasks||{}).filter(id=>eligible(d,id,now)).map(id=>{
+      const t=d.tasks[id];
+      return [id,Math.floor((now-t.created)/minute),choices(d,id,now),Math.max(0,Math.ceil(((t.deferUntil||0)-now)/minute))];
+    }):[];
+    const v=JSON.stringify(list);
+    if(v===alertVersion)return;
+    alertVersion=v;box.replaceChildren();box.hidden=!list.length;
+    for(const [id,age,options,left] of list){
+      const t=d.tasks[id],p=d.projects?.[t.project],row=line(box,'section','');
+      line(row,'strong','뮤즈 · '+age+'분 미착수'+(left?' · '+left+'분 후 다시 알림':age>=10?' · 확인 필요':''));
+      line(row,'p',(p?p.stages[t.stage].kind+' · ':'')+(p?.brief||t.brief).slice(0,100));
+      if(!left&&age<15)line(row,'small','15분부터 대기 연장 또는 재배정을 선택할 수 있어요.');
+      if(p&&options.length&&!options.includes('skip'))line(row,'small','나머지 참여자의 결과가 저장되면 제외할 수 있어요.');
+      for(const action of options){
+        const b=line(row,'button',captions[action]);b.type='button';
+        b.onclick=async()=>{
+          if(acting||auth.currentUser?.uid!==owner)return;
+          const note=action==='skip'?'뮤즈의 이번 미착수 업무와 남은 검토 단계를 제외하고, 현재까지 받은 결과로 도쿄에게 바로 종합을 맡깁니다.':
+            action==='wait'?'알림만 10분 미룹니다. 뮤즈는 계속 착수할 수 있습니다.':
+            '기존 배정을 회수하고 새 업무 ID를 발급합니다.'+(p?' 이후 뮤즈 검토도 같은 담당자가 맡습니다.':'')+
+            (p&&action===tokyo?' 도쿄가 자신의 의견도 직접 종합하게 됩니다.':'');
+          if(!confirm(captions[action]+'\n'+note+'\n계속할까요?'))return;
+          acting=true;b.disabled=true;
+          try{
+            const key=dbSDK.push(path('tasks')).key;
+            const tx=await dbSDK.runTransaction(officeRef,data=>{
+              if(auth.currentUser?.uid===owner&&data)return decide(data,id,action,key,nowMs());
+            },{applyLocally:false});
+            if(!tx.committed)throw Error('상태가 변경되어 처리하지 않았습니다. 업무를 다시 확인해 주세요.');
+            el('notice').textContent=captions[action]+' 완료';
+          }catch(e){el('notice').textContent='지연 처리 실패 · '+(e.code||e.message)}
+          finally{acting=false;b.disabled=false}
+        };
+      }
+    }
+  }
+  setInterval(delays,15000);
   function recommend(){
     el('problem').textContent='';
     const q=f.brief.value.replace(/\s/g,'');
@@ -486,6 +603,7 @@ async function start(){
         retry.className = 'muted';
         retry.onclick = advance;
       }
+      for(const decision of Object.values(p.decisions||{}))line(card,'small','여비님 결정 · '+decision.note);
       for(const [i,s] of p.stages.entries()){
         const detail=line(card,'details','');detail.open=i===p.current;
         line(detail,'summary',(i+1)+'단계 · '+s.kind+' · '+(i>p.current?'배정 전':s.items.every(o=>statusOf(d,o.key)==='완료')?'완료':'진행 중'));
@@ -533,6 +651,7 @@ async function start(){
   authSDK.onAuthStateChanged(auth,user=>{
     el('compose').close();session='';snapshot={};manual=false;seat='';filter='전체';lastTasks='';
     el('feedback').textContent='';el('room').replaceChildren();el('seats').replaceChildren();
+    delays();
     unsubscribe.forEach(stop=>stop());
     unsubscribe=[];
     for(const id of ['tasks','feed','identity','sync']) el(id).replaceChildren();
@@ -553,6 +672,7 @@ async function start(){
         if (auth.currentUser?.uid === uid) el('notice').textContent='업무 대기 신호 동기화 실패 · 새로고침해 주세요.';
       });
     }
+    unsubscribe.push(dbSDK.onValue(dbSDK.ref(db,'.info/serverTimeOffset'),s=>{offset=Number(s.val())||0}));
     session=uid;el('new').hidden=el('assign').hidden=uid!==owner;
     el('office').hidden=false;
     unsubscribe.push(dbSDK.onValue(dbSDK.ref(db,'.info/connected'),snap=>{
@@ -560,7 +680,7 @@ async function start(){
     }));
     unsubscribe.push(dbSDK.onValue(dbSDK.ref(db,'office'),snap=>{
       el('office').hidden=false;
-      snapshot=snap.val()||{};render(snapshot,uid);advance();
+      snapshot=snap.val()||{};delays();render(snapshot,uid);advance();
     },()=>{
       el('office').hidden=true;
       el('notice').textContent='읽기 권한을 확인하세요. 경로 /office';
@@ -623,5 +743,3 @@ async function start(){
 start().catch(()=>el('connection').textContent='Firebase 로드 실패 · 인터넷 연결과 브라우저 설정을 확인하세요.');
 </script>
 </html>
-
-
