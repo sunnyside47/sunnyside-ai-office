@@ -142,6 +142,16 @@ details.task-times>small:nth-of-type(4){border-top:1px solid #cadad3;padding-top
 .answer th{background:#e5f1eb}
 .reportTitle{display:block;border-top:1px solid #dbe4df;padding-top:15px;margin:14px 0 8px;color:#286550}
 @media(max-width:520px){.ticketTop{gap:5px}.ticketTop small,.ticketTop time{font-size:11px}.ticket>summary{padding-right:19px}.ticketTop b{font-size:11px;padding:2px 5px}}
+
+.phaseBar{display:flex;gap:5px;margin:0 0 10px}
+.phaseBar button{flex:1;padding:8px 1px;background:#eff3ef;color:#365a51;font-size:14px;line-height:1.5}
+.phaseBar button small{display:block;color:inherit;opacity:.9;font-weight:400;font-size:12px}
+.phaseBar button[aria-pressed=true]{background:#174f43;color:white}
+.phaseResult{padding-top:12px;border-top:1px solid #d9e3dc}
+.phaseResult>strong{font-size:17px}
+.phaseResult small{display:block}
+.ticketBody details p{white-space:pre-wrap}
+@media(max-width:420px){.phaseBar button{font-size:13px}}
 </style>
 <header><span class="logo">☀</span><strong>Sunnyside AI Office</strong><nav><small id="identity"></small><button id="logout" hidden>로그아웃</button></nav></header>
 <main>
@@ -701,7 +711,7 @@ async function start(){
   function refresh(){lastTasks='';if(session)render(snapshot,session)}
   let pageIndex=0, query='',scope='';
   const expanded=new Set(),search=el('findTask');
-  search.oninput=()=>{query=search.value.trim().toLowerCase();pageIndex=0;refresh()};
+  search.oninput=()=>{chosen.clear();query=search.value.trim().toLowerCase();pageIndex=0;refresh()};
   function paginate(items,uid){
     const bar=el('boardPages');bar.replaceChildren();
     if(uid!==owner)return items;
@@ -779,6 +789,62 @@ async function start(){
       if(label){line(p,'strong',label[1]+'  ');inline(p,label[2])}else inline(p,s.replace(/^> /,''))
     }
   }
+  const chosen=new Map();
+  function groupRows(d){
+    const rows=[];
+    for(const [id,t] of Object.entries(d.tasks||{})){
+      if(d.projects?.[t.project]||seat&&t.agent!==seat)continue;
+      rows.push({id,t,status:statusOf(d,id),created:t.created||0,terms:[id,t.brief,people[t.agent],resultOf(d,id)?.text]});
+    }
+    for(const [id,p] of Object.entries(d.projects||{})){
+      const items=p.stages.flatMap(s=>s.items);
+      const current=p.stages[p.current];
+      if(seat&&!items.some(o=>o.agent===seat&&d.tasks?.[o.key]))continue;
+      const states=current.items.map(o=>statusOf(d,o.key));
+      const done=states.every(v=>v==='완료');
+      const status=done&&p.current===p.stages.length-1?'완료':states.includes('확인 요청')?'확인 요청':states.every(v=>v==='대기')?'대기':'진행 중';
+      const terms=[p.brief,modes[p.mode],...p.stages.map(s=>s.kind),...items.flatMap(o=>[o.key,people[o.agent],resultOf(d,o.key)?.text])];
+      rows.push({id,p,status,created:p.created||d.tasks?.[items[0]?.key]?.created||0,terms});
+    }
+    return rows.filter(r=>!query||r.terms.join(' ').toLowerCase().includes(query))
+      .sort((a,b)=>Number(a.status==='완료')-Number(b.status==='완료')||b.created-a.created);
+  }
+  function meeting(parent,d,{id,p,status,created}){
+    const card=compact(line(parent,'article',''),'p'+id,p.brief,modes[p.mode]+' · '+p.stages[p.current].kind,status,created);
+    const tabs=line(card,'div','');tabs.className='phaseBar';
+    tabs.setAttribute('role','group');tabs.setAttribute('aria-label','단계 선택');
+    const prompt=line(card,'details','');line(prompt,'summary','전체 요청 보기');line(prompt,'p',p.brief);
+    if(ready(d,p)){const retry=line(card,'button','다음 단계 배정 다시 확인');retry.className='muted';retry.onclick=advance}
+    for(const decision of Object.values(p.decisions||{}))line(card,'small','여비님 결정 · '+decision.note);
+    const panel=line(card,'div','');
+    const buttons=p.stages.map((s,i)=>{
+      const btn=line(tabs,'button',s.kind);
+      line(btn,'small',i>p.current?'배정 전':s.items.every(o=>statusOf(d,o.key)==='완료')?'완료':s.items.some(o=>statusOf(d,o.key)==='확인 요청')?'확인 요청':s.items.every(o=>statusOf(d,o.key)==='대기')?'대기':'진행 중');
+      btn.onclick=()=>{chosen.set(id,i);show(i)};
+      return btn;
+    });
+    function show(i){
+      buttons.forEach((b,k)=>b.setAttribute('aria-pressed',String(i===k)));
+      panel.replaceChildren();
+      if(i>p.current){line(panel,'p','앞 단계가 끝나면 배정됩니다.');return}
+      const items=[...p.stages[i].items].sort((a,b)=>Number(b.agent===seat)-Number(a.agent===seat));
+      for(const {key,agent} of items){
+        const task=d.tasks?.[key],r=resultOf(d,key);
+        const part=line(panel,'div','');part.className='phaseResult';
+        line(part,'strong',people[agent]+' · '+statusOf(d,key));
+        showTiming(part,task,r);
+        answer(part,r?.text||'결과 대기');
+        const note=d.agents?.[tokyo]?.reviews?.[key]?.text;
+        if(note)line(part,'p','도쿄 검토 의견 · '+note).className='box';
+        const raw=line(part,'details','');line(raw,'summary','요청 및 원문 보기');
+        line(raw,'small','업무 ID · '+key);
+        line(raw,'small',task?.assignedBy===owner?'배정자 · 여비님':'배정자 · 기록 없음');
+        line(raw,'p',task?.brief||p.brief);if(r?.text)line(raw,'p',r.text);
+      }
+    }
+    const found=query?p.stages.findIndex(s=>s.kind.includes(query)||s.items.some(o=>[o.key,people[o.agent],resultOf(d,o.key)?.text].join(' ').toLowerCase().includes(query))):-1;
+    show(chosen.get(id)??(found<0?p.current:found))
+  }
   function controls(d,uid){
     search.hidden=uid!==owner;
     const entries=Object.entries(d.tasks||{});
@@ -807,15 +873,21 @@ async function start(){
       b.onclick=()=>{seat=seat===u?'':u;filter='전체';refresh()};
     });
     paintPulse();
+    const grouped=uid===owner?groupRows(d):null;
     el('filters').replaceChildren();
     for(const name of ['전체','대기','진행 중','확인 요청','완료','회의실']){
-      const n=entries.filter(([id,t])=>(!seat||seat===t.agent)&&(name==='전체'||statusOf(d,id)===name)).length;
+      const n=grouped?grouped.filter(r=>name==='전체'||r.status===name).length:entries.filter(([id,t])=>(!seat||seat===t.agent)&&(name==='전체'||statusOf(d,id)===name)).length;
       const b=line(el('filters'),'button',name==='회의실'?name:name+' '+n);
       b.classList.toggle('active',filter===name);b.onclick=()=>{filter=name;if(name==='회의실')seat='';refresh()};
     }
     const room=el('room');room.replaceChildren();
     if(seat){const b=line(room,'button',people[seat]+' 필터 해제 ×');b.className='muted';b.onclick=()=>{seat='';refresh()}}
     if(filter!=='회의실')return;
+    if(grouped){
+      for(const item of paginate(grouped.filter(r=>r.p),uid))meeting(room,d,item);
+      if(!room.childElementCount)line(room,'p',query?'검색 결과가 없습니다.':'아직 회의가 없습니다.');
+      return
+    }
     const projects=Object.values(d.projects||{}).reverse().filter(p=>!query||[p.brief,...p.stages.flatMap(s=>s.items.map(o=>resultOf(d,o.key)?.text))].join(' ').toLowerCase().includes(query));
     for(const p of paginate(projects,uid)){
       const outer=line(room,'article','');
@@ -874,7 +946,7 @@ async function start(){
   let lastTasks='';
   let unsubscribe=[];
   authSDK.onAuthStateChanged(auth,user=>{
-    el('compose').close();session='';search.value=query='';expanded.clear();pageIndex=0;el('boardPages').replaceChildren();snapshot={};manual=false;seat='';filter='전체';lastTasks='';
+    el('compose').close();session='';search.value=query='';expanded.clear();chosen.clear();pageIndex=0;el('boardPages').replaceChildren();snapshot={};manual=false;seat='';filter='전체';lastTasks='';
     el('feedback').textContent='';el('room').replaceChildren();el('seats').replaceChildren();
     pulseState="연결 중";pulseData={};paintPulse();
     delays();
@@ -933,11 +1005,12 @@ async function start(){
     lastTasks=version;controls(data,uid);
     const drafts=new Map([...tasks.querySelectorAll('form')].map(form=>[form.id,form.elements.result.value]));
     tasks.replaceChildren();if(filter==='회의실')return;
-    const matches=Object.entries(data.tasks||{}).reverse().filter(([id,t])=>
+    const matches=uid===owner?groupRows(data).filter(r=>filter==='전체'||filter===r.status).map(r=>[r.id,r.t,r]):Object.entries(data.tasks||{}).reverse().filter(([id,t])=>
       (!seat||seat===t.agent)&&(filter==='전체'||filter===statusOf(data,id))&&
       (!query||[t.brief,resultOf(data,id)?.text,people[t.agent],id].join(' ').toLowerCase().includes(query)));
-    if(uid===owner)matches.sort(([a],[b])=>Number(statusOf(data,a)==='완료')-Number(statusOf(data,b)==='완료'));
-    for(const [id,task] of paginate(matches,uid)){
+
+    for(const [id,task,item] of paginate(matches,uid)){
+      if(item?.p){meeting(tasks,data,item);continue}
       const report=data.agents?.[task.agent]?.results?.[id];
       const outer=line(tasks,'article','');
       const p=data.projects?.[task.project];
