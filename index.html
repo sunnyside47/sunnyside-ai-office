@@ -75,6 +75,9 @@ label{font-weight:600}input,textarea,select{font-size:16px;font-weight:400}
 #feedback{color:#276047}#feedback:empty{display:none}#sync{font-size:12px}
 @media(max-width:800px){.grid{grid-template-columns:1fr}.seats span{display:block;margin:2px auto;width:fit-content;font-size:11px}.seats small{font-size:11px}.seats button{font-size:15px}header strong{font-size:16px}header{gap:6px}#logout{padding:4px 8px}.logo{width:30px;height:30px}section,aside,dialog{padding:14px}#filters button{font-size:13px;padding:5px 8px}.bar{margin:12px 0}h1{font-size:22px}#sync{display:block}#new{padding:9px 12px}#date{display:none}}
 article>small{display:block}#reason{display:block;margin-bottom:8px}#resetChoice{min-height:34px}#login svg{background:#fff4d8}#login .sun{display:none}header strong{letter-spacing:-.9px}@media(max-width:440px){#identity{display:none}.seats span{padding:3px;font-size:10px}.seats small{font-size:10px}#sync{font-size:11px}#talk{font-size:12px;padding:7px}}
+details.task-times{padding:8px 10px;margin:8px 0;background:#eef4f1}
+details.task-times>small{display:block;line-height:1.55;margin:3px 0;font-variant-numeric:tabular-nums;white-space:normal}
+details.task-times>small:nth-of-type(4){border-top:1px solid #cadad3;padding-top:5px}
 </style>
 <header><span class="logo">☀</span><strong>Sunnyside AI Office</strong><nav><small id="identity"></small><button id="logout" hidden>로그아웃</button></nav></header>
 <main>
@@ -289,9 +292,14 @@ async function start(){
     const times=[task?.created,r?.startedAt,r?.completedAt];
     if(!times.some(Number.isFinite))return;
     const fmt=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Seoul',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'});
+    function stamp(ms){
+      const p=Object.fromEntries(fmt.formatToParts(ms).map(t=>[t.type,t.value]));
+      return p.month+'/'+p.day+' '+p.hour+':'+p.minute+':'+p.second;
+    }
     const box=line(parent,'details','');
+    box.className='task-times';
     line(box,'summary','처리 시각 보기 (한국 시간)').style.cursor='pointer';
-    times.forEach((v,i)=>line(box,'small',['배정','최초 착수','최초 완료'][i]+' · '+(Number.isFinite(v)?fmt.format(v):'기록 없음')));
+    times.forEach((v,i)=>line(box,'small',['배정','최초 착수','최초 완료'][i]+' · '+(Number.isFinite(v)?stamp(v):'기록 없음')));
     const [a,b,c]=times;
     for(const [title,x,y] of [['배정 → 착수',a,b],['착수 → 완료',b,c],['배정 → 완료',a,c]]){
       if(!Number.isFinite(x)||!Number.isFinite(y)||y<x)continue;
