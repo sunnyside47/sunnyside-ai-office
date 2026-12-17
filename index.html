@@ -105,6 +105,43 @@ details.task-times>small:nth-of-type(4){border-top:1px solid #cadad3;padding-top
 #seats .signal{margin-top:auto;font-size:12px;line-height:1.5}
 #seats small{overflow-wrap:anywhere}
 @media(max-width:650px){#seats button{padding:10px 4px;gap:4px}#seats .subject{font-size:12px;-webkit-line-clamp:3}#seats .signal,#seats small{font-size:11px;letter-spacing:-.4px}#seats .presence{font-size:11px;padding:3px 7px}.winterBar{padding:3px 9px;font-size:14px}}
+#findTask{padding:10px 13px;background:#fbfcfa;border-color:#d9e4de;margin-bottom:8px}
+#tasks article:has(.ticket),#room article:has(.ticket){padding:0}
+.ticket{background:none;margin:0;padding:0;border-radius:0}
+.ticket>summary{list-style:none;position:relative;padding:13px 28px 14px 3px;display:block}
+.ticket>summary::-webkit-details-marker{display:none}
+.ticket>summary:after{content:"";position:absolute;top:calc(50% - 6px);right:7px;width:7px;height:7px;border:solid #608078;border-width:0 2px 2px 0;transform:rotate(45deg)}
+.ticket[open]>summary:after{transform:rotate(225deg)}
+.ticket>summary:hover,.ticket[open]>summary{background:#f6faf7}
+.ticket>summary strong{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:15px}
+.ticketTop,#boardPages{display:flex;align-items:center;gap:9px}
+.ticketTop{margin-bottom:5px}
+.ticketTop small{font-weight:500}
+.ticketTop time{margin-left:auto;font-size:12px;color:#647a70;font-weight:400}
+.ticketTop b{background:#edf2ef;color:#47615b;border-radius:7px;padding:2px 8px;font-size:12px}
+.ticketTop .pill1{background:#e2effe;color:#234f88}
+.ticketTop .pill2{background:#d6f6e6;color:#12634d}
+.ticketTop .pill3{background:#ffebc8;color:#874808}
+.ticketBody{padding:14px 4px}
+.ticketBody>small{display:block}
+#boardPages:not(:empty){justify-content:space-between;padding-top:12px;border-top:1px solid #dfe8e0}
+#boardPages button:disabled{opacity:.45}
+.answer{line-height:1.78;overflow-wrap:anywhere;min-width:0;white-space:normal}
+.answer h3{font-size:1.08em;margin:1.2em 0 .5em;color:#125845;line-height:1.55}
+.answer h3:first-child{margin-top:4px}
+:is(#tasks,#room,#feed) .answer p{white-space:normal;margin:.45em 0}
+.answer ul{padding-left:1.35em;margin:.55em 0}
+.answer li{margin:.3em 0}
+.answer li::marker{color:#218067}
+.answer a{color:#1466a1;text-underline-offset:3px}
+.answer blockquote,.answer code,.answer pre{background:#eef3ef;border-radius:6px;padding:3px 5px}
+.answer blockquote,.answer pre{padding:10px;margin:8px 0;overflow:auto}
+.scrollTable{overflow-x:auto;margin:12px 0}
+.answer table{border-collapse:collapse;width:100%;font-size:.94em}
+.answer th,.answer td{border:1px solid #d4e1d8;text-align:left;padding:7px 10px;min-width:6em}
+.answer th{background:#e5f1eb}
+.reportTitle{display:block;border-top:1px solid #dbe4df;padding-top:15px;margin:14px 0 8px;color:#286550}
+@media(max-width:520px){.ticketTop{gap:5px}.ticketTop small,.ticketTop time{font-size:11px}.ticket>summary{padding-right:19px}.ticketTop b{font-size:11px;padding:2px 5px}}
 </style>
 <header><span class="logo">☀</span><strong>Sunnyside AI Office</strong><nav><small id="identity"></small><button id="logout" hidden>로그아웃</button></nav></header>
 <main>
@@ -141,7 +178,7 @@ details.task-times>small:nth-of-type(4){border-top:1px solid #cadad3;padding-top
 <button type="submit">업무 등록</button>
 </form></dialog>
 <div class="grid"><section>
-<div id="delays" role="status" hidden></div><div id="filters"></div><div id="room"></div><div id="tasks"></div></section>
+<div id="delays" role="status" hidden></div><div id="filters"></div><input type="search" hidden id="findTask" placeholder="업무·결과 검색" aria-label="업무·결과 검색"><div id="room"></div><div id="tasks"></div><div id="boardPages"></div></section>
 <aside><h2>공용 대화</h2><div id="feed"></div>
 <form id="chat"><textarea name="message" aria-label="메시지" placeholder="메시지를 입력하세요" maxlength="10000" required></textarea><button>보내기</button></form>
 </aside></div></div>
@@ -597,7 +634,7 @@ async function start(){
     const recipients = first.filter(uid => pollingAgents.includes(uid));
     if (recipients.length) await syncWake(recipients, updates, {newTask:true});
     else await dbSDK.update(officeRef, updates);
-    form.reset();manual=false;el('compose').close();seat='';filter='전체';refresh();
+    form.reset();manual=false;search.value=query='';pageIndex=0;el('compose').close();seat='';filter='전체';refresh();
     el('feedback').textContent='등록 완료 · '+modes[mode]+' / '+first.map(u=>people[u]).join(', ');
   });
   function ready(data, project) {
@@ -662,7 +699,88 @@ async function start(){
   setInterval(advance,30000);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)advance()});
   function refresh(){lastTasks='';if(session)render(snapshot,session)}
+  let pageIndex=0, query='',scope='';
+  const expanded=new Set(),search=el('findTask');
+  search.oninput=()=>{query=search.value.trim().toLowerCase();pageIndex=0;refresh()};
+  function paginate(items,uid){
+    const bar=el('boardPages');bar.replaceChildren();
+    if(uid!==owner)return items;
+    const key=JSON.stringify([seat,filter,query]);
+    if(scope!==key){pageIndex=0;scope=key}
+    const pages=Math.ceil(items.length/6);
+    pageIndex=Math.min(pageIndex,Math.max(0,pages-1));
+    if(pages>1){
+      function move(label,delta){
+        const btn=line(bar,'button',label);btn.className='muted';
+        btn.disabled=pageIndex+delta<0||pageIndex+delta>=pages;
+        btn.onclick=()=>{pageIndex+=delta;refresh();el('filters').scrollIntoView({block:'start'})}
+      }
+      move('‹ 이전',-1);line(bar,'small',(pageIndex+1)+' / '+pages+' 페이지 · '+items.length+'건');move('다음 ›',1)
+    }
+    return items.slice(pageIndex*6,pageIndex*6+6)
+  }
+  function compact(parent,key,title,who,status,when){
+    const card=line(parent,'details','');card.className='ticket';card.open=expanded.has(key);
+    card.ontoggle=()=>{if(card.isConnected){if(card.open)expanded.add(key);else expanded.delete(key)}};
+    const head=line(card,'summary','');
+    const top=line(head,'div','');top.className='ticketTop';
+    const pill=line(top,'b',status);pill.className='pill'+(['대기','진행 중','확인 요청','완료'].indexOf(status)+1);
+    line(top,'small',who);
+    if(when)line(top,'time',new Date(when).toLocaleString('ko-KR',{timeZone:'Asia/Seoul',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false}));
+    line(head,'strong',String(title||'업무').trim().split('\n')[0].replace(/^#+\s*|\*\*/g,''));
+    const body=line(card,'div','');body.className='ticketBody';
+    return body
+  }
+  function inline(parent,txt){
+    const rx=/\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)|https?:\/\/[^\s<>|]+|\*\*([^*\n]+)\*\*|`([^`]+)`/gi;
+    let pos=0;
+    for(const m of txt.matchAll(rx)){
+      parent.append(txt.slice(pos,m.index));pos=m.index+m[0].length;
+      if(m[3]||m[4]){line(parent,m[3]?'strong':'code',m[3]||m[4]);continue}
+      const url=m[2]||m[0].replace(/[.,)。，]+$/,'');
+      try{
+        const address=new URL(url);
+        if(!['https:','http:'].includes(address.protocol))throw Error();
+        const a=line(parent,'a',m[1]||address.hostname);
+        a.href=address.href;a.title=url;a.target='_blank';a.rel='noopener noreferrer nofollow';
+        if(!m[2])parent.append(m[0].slice(url.length))
+      }catch{parent.append(m[0])}
+    }
+    parent.append(txt.slice(pos))
+  }
+  function answer(parent,value){
+    const box=line(parent,'div','');box.className='answer';
+    const lines=String(value).replace(/\r\n?/g,'\n').split('\n');
+    const cells=s=>s.trim().replace(/^\||\|$/g,'').split('|').map(x=>x.trim());
+    let list=null;
+    for(let i=0;i<lines.length;i++){
+      const s=lines[i].trim();
+      if(!s){list=null;continue}
+      if(/^[-*•+]\s+/.test(s)){
+        list??=line(box,'ul','');inline(line(list,'li',''),s.slice(2));continue
+      }
+      list=null;
+      if(s.startsWith('```')){
+        const code=[];while(++i<lines.length&&!lines[i].trim().startsWith('```'))code.push(lines[i]);
+        line(box,'pre',code.join('\n'));continue
+      }
+      if(s.includes('|')&&lines[i+1]?.includes('|')&&cells(lines[i+1]).every(x=>/^:?-{2,}:?$/.test(x))){
+        const wrap=line(box,'div','');wrap.className='scrollTable';
+        const table=line(wrap,'table','');
+        const add=(str,tag)=>{const tr=line(table,'tr','');for(const x of cells(str))inline(line(tr,tag,''),x)};
+        add(s,'th');i++;while(lines[i+1]?.includes('|'))add(lines[++i],'td');continue
+      }
+      if(/^(-{3,}|\*{3,})$/.test(s)){line(box,'hr','');continue}
+      if(/^#{1,6}\s|^\d{1,2}[.)]\s.{1,65}$|^\[.{1,65}\](?!\()|^\*\*[^*]+\*\*$/.test(s)){
+        inline(line(box,'h3',''),s.replace(/^#+\s*/,''));continue
+      }
+      const label=s.match(/^([^:：]{1,16})[:：]\s+(.+)$/);
+      const p=line(box,s.startsWith('> ')?'blockquote':'p','');
+      if(label){line(p,'strong',label[1]+'  ');inline(p,label[2])}else inline(p,s.replace(/^> /,''))
+    }
+  }
   function controls(d,uid){
+    search.hidden=uid!==owner;
     const entries=Object.entries(d.tasks||{});
     el('seats').replaceChildren();
     staff.forEach((u,i)=>{
@@ -698,8 +816,11 @@ async function start(){
     const room=el('room');room.replaceChildren();
     if(seat){const b=line(room,'button',people[seat]+' 필터 해제 ×');b.className='muted';b.onclick=()=>{seat='';refresh()}}
     if(filter!=='회의실')return;
-    for(const p of Object.values(d.projects||{}).reverse()){
-      const card=line(room,'article','');
+    const projects=Object.values(d.projects||{}).reverse().filter(p=>!query||[p.brief,...p.stages.flatMap(s=>s.items.map(o=>resultOf(d,o.key)?.text))].join(' ').toLowerCase().includes(query));
+    for(const p of paginate(projects,uid)){
+      const outer=line(room,'article','');
+      const stage=p.stages[p.current];
+      const card=uid===owner?compact(outer,'p'+p.id,p.brief,modes[p.mode]+' · '+stage.kind,p.current===p.stages.length-1&&stage.items.every(o=>statusOf(d,o.key)==='완료')?'완료':'진행 중',p.created):outer;
       line(card,'strong',modes[p.mode]+' · '+p.brief);
       if (uid === owner && ready(d, p)) {
         const retry = line(card, 'button', '다음 단계 배정 다시 확인');
@@ -714,13 +835,14 @@ async function start(){
         for(const {agent,key} of s.items){
           line(detail,'strong',people[agent]+' · '+statusOf(d,key));
           showTiming(detail,d.tasks?.[key],resultOf(d,key));
-          line(detail,'p',resultOf(d,key)?.text||'결과 대기');
+          answer(detail,resultOf(d,key)?.text||'결과 대기');
         }
       }
     }
     if(!room.childElementCount)line(room,'p','협업·토론을 등록하면 단계별 의견이 여기에 모입니다.');
   }
   function context(row,d,t,id,uid){
+    if(t.agent===uid&&statusOf(d,id)!=='완료')line(row,'small','결과 작성 가이드 · 요청한 형식을 우선하세요. 긴 답변은 핵심 결론을 먼저 쓰고, ## 소제목과 목록으로 근거와 다음 행동을 나눠 주세요. 비교는 마크다운 표로, 출처는 [자료명](URL)로 표시하세요.');
     const p=d.projects?.[t.project];
     const badge=line(row,'b',p?modes[p.mode]+' · '+p.stages[t.stage].kind:'개별');
     badge.className='tag '+['green','blue','purple'][staff.indexOf(t.agent)];
@@ -730,7 +852,7 @@ async function start(){
       line(box,'summary','선행 결과 · 검토 자료');
       for(const s of p.stages.slice(0,t.stage))for(const item of s.items){
         line(box,'strong',s.kind+' / '+people[item.agent]);
-        line(box,'p',resultOf(d,item.key)?.text||'결과 없음');
+        answer(box,resultOf(d,item.key)?.text||'결과 없음');
       }
     }
     const note=d.agents?.[tokyo]?.reviews?.[id]?.text;
@@ -752,7 +874,7 @@ async function start(){
   let lastTasks='';
   let unsubscribe=[];
   authSDK.onAuthStateChanged(auth,user=>{
-    el('compose').close();session='';snapshot={};manual=false;seat='';filter='전체';lastTasks='';
+    el('compose').close();session='';search.value=query='';expanded.clear();pageIndex=0;el('boardPages').replaceChildren();snapshot={};manual=false;seat='';filter='전체';lastTasks='';
     el('feedback').textContent='';el('room').replaceChildren();el('seats').replaceChildren();
     pulseState="연결 중";pulseData={};paintPulse();
     delays();
@@ -801,7 +923,7 @@ async function start(){
       if(!message) continue;
       const row=line(feed,'article','');
       line(row,'strong',people[message.authorUid]||'미확인');
-      line(row,'p',String(message.text||''));
+      answer(row,message.text||'');
     }
     if(!feed.childElementCount) line(feed,'small','첫 메시지를 남겨보세요.');
     feed.scrollTop=feed.scrollHeight;
@@ -811,17 +933,27 @@ async function start(){
     lastTasks=version;controls(data,uid);
     const drafts=new Map([...tasks.querySelectorAll('form')].map(form=>[form.id,form.elements.result.value]));
     tasks.replaceChildren();if(filter==='회의실')return;
-    for(const [id,task] of Object.entries(data.tasks||{}).reverse()){
-      if(seat&&seat!==task.agent||filter!=='전체'&&filter!==statusOf(data,id))continue;
+    const matches=Object.entries(data.tasks||{}).reverse().filter(([id,t])=>
+      (!seat||seat===t.agent)&&(filter==='전체'||filter===statusOf(data,id))&&
+      (!query||[t.brief,resultOf(data,id)?.text,people[t.agent],id].join(' ').toLowerCase().includes(query)));
+    if(uid===owner)matches.sort(([a],[b])=>Number(statusOf(data,a)==='완료')-Number(statusOf(data,b)==='완료'));
+    for(const [id,task] of paginate(matches,uid)){
       const report=data.agents?.[task.agent]?.results?.[id];
-      const row=line(tasks,'article','');
+      const outer=line(tasks,'article','');
+      const p=data.projects?.[task.project];
+      const who=people[task.agent]+' · '+(p?p.stages[task.stage].kind:'개별');
+      const row=uid===owner?compact(outer,'t'+id,task.brief,who,statusOf(data,id),task.created):outer;
       context(row,data,task,id,uid);
       line(row,'small',people[task.agent]+' · '+(report?.status||'대기'));
       line(row,'small',task.assignedBy === owner ? '배정자 · 여비님' : '배정자 · 기록 없음');
       if(task.agent === tokyo) line(row,'small','업무 ID · '+id);
       showTiming(row,task,report);
       line(row,'p',task.brief);
-      if(report?.text) line(row,'p','결과 · '+report.text);
+      if(report?.text){
+        line(row,'strong','결과 · '+people[task.agent]).className='reportTitle';
+        answer(row,report.text);
+        if(uid===owner){const raw=line(row,'details','');line(raw,'summary','원문 보기');line(raw,'p',report.text);}
+      }
       if(task.agent!==uid) continue;
       if(task.project&&report?.status==='완료')continue;
       const form=line(row,'form','');
