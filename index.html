@@ -86,40 +86,31 @@ details.task-times>small:nth-of-type(4){border-top:1px solid #cadad3;padding-top
 #pulseStats section{background:#f3f6ef;padding:12px;border-radius:10px}
 #pulseStats small{display:block;line-height:1.7}
 .seats small[id^=pulse-]{font-size:12px;word-break:keep-all}
+
+#welcome,#winter{display:block;width:100%;height:auto;border-radius:12px}
+#winter{border-radius:0;image-rendering:pixelated;background:center/cover url(winter.webp)}
+.winterBar{display:flex;align-items:center;justify-content:space-between;background:#193b42;color:white;padding:5px 16px}
+.winterBar strong:before{content:"✦";color:#ffcf63;margin-right:8px}
+#motion{background:transparent;color:#fff;border:0;font-size:13px;padding:7px}
+#seats{padding:0;grid-template-columns:repeat(3,minmax(0,1fr))}
+#seats button{min-width:0;display:flex;align-items:center;flex-direction:column;padding:14px 9px;gap:5px}
+#seats button.active{box-shadow:inset 0 -4px #17654f;background:#ebf7ef}
+#seats .presence{background:#edf2f2;color:#415463;border-radius:22px;font:bold 13px/1.6 system-ui;padding:3px 10px;display:flex;align-items:center;gap:6px}
+.presence:before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}
+#seats [data-mode=busy] .presence{background:#dcf7df;color:#126540}
+#seats [data-mode=queue] .presence{background:#e4efff;color:#235996}
+#seats [data-mode=ask] .presence{background:#fff0ce;color:#914100}
+#seats [data-mode=debate] .presence{background:#efe2ff;color:#793cb7}
+#seats .subject{width:100%;font-size:14px;line-height:1.45;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#seats .signal{margin-top:auto;font-size:12px;line-height:1.5}
+#seats small{overflow-wrap:anywhere}
+@media(max-width:650px){#seats button{padding:10px 4px;gap:4px}#seats .subject{font-size:12px;-webkit-line-clamp:3}#seats .signal,#seats small{font-size:11px;letter-spacing:-.4px}#seats .presence{font-size:11px;padding:3px 7px}.winterBar{padding:3px 9px;font-size:14px}}
 </style>
 <header><span class="logo">☀</span><strong>Sunnyside AI Office</strong><nav><small id="identity"></small><button id="logout" hidden>로그아웃</button></nav></header>
 <main>
 <div role="alert" id="notice"></div>
 <section id="login">
-<svg viewBox="0 0 1200 230" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="햇살이 드는 사무실에서 함께 일하는 피클, 도쿄, 뮤즈">
-<defs>
-<linearGradient id="login-sky" x2="0" y2="1"><stop stop-color="#bde2eb"/><stop offset="1" stop-color="#fff2cd"/></linearGradient>
-<g id="login-pot"><path fill="#40765a" d="M-3 0Q-45 -8 -39 -48Q-3 -46 -3 0M3 0Q36 -1 40 -42Q6 -43 3 0"/><path fill="#72a461" d="M0 0Q-25 -54 0 -75Q25 -57 0 0"/><path fill="#fff3d6" d="M-27 -8H27L21 26H-21Z"/><rect x="-30" y="-12" width="60" height="9" rx="3" fill="#eab679"/></g>
-<g id="login-books"><rect width="78" height="11" rx="3" fill="#4a7b79"/><rect x="7" y="-12" width="72" height="12" rx="3" fill="#e47b55"/><rect x="1" y="-23" width="70" height="11" rx="3" fill="#f7c354"/><path d="M12 -6h56M7 5h65" stroke="#fff2cd" stroke-width="5"/></g>
-<g id="login-lamp"><path d="M0 0V47" stroke="#486355" stroke-width="3"/><circle cy="63" r="12" fill="#fff6bf"/><path fill="#e9a441" d="M-32 62Q-28 37 0 37T32 62Z"/></g>
-</defs>
-<rect width="1200" height="230" fill="#ffe9c5"/>
-<rect x="96" width="1008" height="170" fill="url(#login-sky)"/>
-<circle cx="747" cy="60" r="36" fill="#fff3bf"/><circle cx="747" cy="60" r="28" fill="#ffd066"/>
-<path fill="#fffef4" opacity=".85" d="M151 62q8 -17 24 -14q14 -37 47 -7q23 -7 31 21ZM845 45q9 -17 31 -13q22 -30 46 0q17 -2 28 13ZM478 85q9 -19 28 -15q17 -25 35 0l23 15Z"/>
-<path d="M97 122Q266 34 440 119T780 99T1104 114V170H97Z" fill="#a5c9ae"/><path fill="#8cb6ac" d="M96 170V97h29V170"/><rect x="102" y="103" width="5" height="9" fill="#fff2bb" opacity=".7"/><rect x="112" y="103" width="5" height="9" fill="#fff2bb" opacity=".7"/><path fill="#78a9a3" d="M124 170V114h29V170"/><rect x="130" y="120" width="5" height="9" fill="#fff2bb" opacity=".7"/><rect x="140" y="120" width="5" height="9" fill="#fff2bb" opacity=".7"/><path fill="#b0c7b0" d="M152 170V131h29V170"/><rect x="158" y="137" width="5" height="9" fill="#fff2bb" opacity=".7"/><rect x="168" y="137" width="5" height="9" fill="#fff2bb" opacity=".7"/><path fill="#8cb6ac" d="M180 170V107h29V170"/><rect x="186" y="113" width="5" height="9" fill="#fff2bb" opacity=".7"/><rect x="196" y="113" width="5" height="9" fill="#fff2bb" opacity=".7"/><path fill="#78a9a3" d="M208 170V124h29V170"/><rect x="214" y="130" width="5" height="9" fill="#fff2bb" opacity=".7"/><rect x="224" y="130" width="5" height="9" fill="#fff2bb" opacity=".7"/><path fill="#b0c7b0" d="M236 170V100h29V170"/><rect x="242" y="106" width="5" height="9" fill="#fff2bb" opacity=".7"/><rect x="252" y="106" width="5" height="9" fill="#fff2bb" opacity=".7"/><path fill="#8cb6ac" d="M264 170V117h29V170"/><rect x="270" y="123" width="5" height="9" fill="#fff2bb" opacity=".7"/><rect x="280" y="123" width="5" height="9" fill="#fff2bb" opacity=".7"/><path fill="#78a9a3" d="M292 170V134h29V170"/><rect x="298" y="140" width="5" height="9" fill="#fff2bb" opacity=".7"/><rect x="308" y="140" width="5" height="9" fill="#fff2bb" opacity=".7"/><path fill="#b0c7b0" d="M320 170V110h29V170"/><rect x="326" y="116" width="5" height="9" fill="#fff2bb" opacity=".7"/><rect x="336" y="116" width="5" height="9" fill="#fff2bb" opacity=".7"/><path fill="#8cb6ac" d="M348 170V127h29V170"/><rect x="354" y="133" width="5" height="9" fill="#fff2bb" opacity=".7"/><rect x="364" y="133" width="5" height="9" fill="#fff2bb" opacity=".7"/><path fill="#78a9a3" d="M376 170V103h29V170"/><rect x="382" y="109" width="5" height="9" fill="#fff2bb" opacity=".7"/><rect x="392" y="109" width="5" height="9" fill="#fff2bb" opacity=".7"/><path fill="#b0c7b0" d="M404 170V120h29V170"/><rect x="410" y="126" width="5" height="9" fill="#fff2bb" opacity=".7"/><rect x="420" y="126" width="5" height="9" fill="#fff2bb" opacity=".7"/><path fill="#8cb6ac" d="M432 170V137h29V170"/><rect x="438" y="143" width="5" height="9" fill="#fff2bb" opacity=".7"/><rect x="448" y="143" width="5" height="9" fill="#fff2bb" opacity=".7"/><path fill="#78a9a3" d="M460 170V113h29V170"/><rect x="466" y="119" width="5" height="9" fill="#fff2bb" opacity=".7"/><rect x="476" y="119" width="5" height="9" fill="#fff2bb" opacity=".7"/><path fill="#b0c7b0" d="M488 170V130h29V170"/><rect x="494" y="136" width="5" height="9" fill="#fff2bb" opacity=".7"/><rect x="504" y="136" width="5" height="9" fill="#fff2bb" opacity=".7"/><path fill="#8cb6ac" d="M516 170V106h29V170"/><rect x="522" y="112" width="5" height="9" fill="#fff2bb" opacity=".7"/><rect x="532" y="112" width="5" height="9" fill="#fff2bb" opacity=".7"/><path fill="#78a9a3" d="M544 170V123h29V170"/><rect x="550" y="129" width="5" height="9" fill="#fff2bb" opacity=".7"/><rect x="560" y="129" width="5" height="9" fill="#fff2bb" opacity=".7"/><path fill="#b0c7b0" d="M572 170V99h29V170"/><rect x="578" y="105" width="5" height="9" fill="#fff2bb" opacity=".7"/><rect x="588" y="105" width="5" height="9" fill="#fff2bb" opacity=".7"/><path fill="#8cb6ac" d="M600 170V116h29V170"/><rect x="606" y="122" width="5" height="9" fill="#fff2bb" opacity=".7"/><rect x="616" y="122" width="5" height="9" fill="#fff2bb" opacity=".7"/><path fill="#78a9a3" d="M628 170V133h29V170"/><rect x="634" y="139" width="5" height="9" fill="#fff2bb" opacity=".7"/><rect x="644" y="139" width="5" height="9" fill="#fff2bb" opacity=".7"/><path fill="#b0c7b0" d="M656 170V109h29V170"/><rect x="662" y="115" width="5" height="9" fill="#fff2bb" opacity=".7"/><rect x="672" y="115" width="5" height="9" fill="#fff2bb" opacity=".7"/><path fill="#8cb6ac" d="M684 170V126h29V170"/><rect x="690" y="132" width="5" height="9" fill="#fff2bb" opacity=".7"/><rect x="700" y="132" width="5" height="9" fill="#fff2bb" opacity=".7"/><path fill="#78a9a3" d="M712 170V102h29V170"/><rect x="718" y="108" width="5" height="9" fill="#fff2bb" opacity=".7"/><rect x="728" y="108" width="5" height="9" fill="#fff2bb" opacity=".7"/><path fill="#b0c7b0" d="M740 170V119h29V170"/><rect x="746" y="125" width="5" height="9" fill="#fff2bb" opacity=".7"/><rect x="756" y="125" width="5" height="9" fill="#fff2bb" opacity=".7"/><path fill="#8cb6ac" d="M768 170V136h29V170"/><rect x="774" y="142" width="5" height="9" fill="#fff2bb" opacity=".7"/><rect x="784" y="142" width="5" height="9" fill="#fff2bb" opacity=".7"/><path fill="#78a9a3" d="M796 170V112h29V170"/><rect x="802" y="118" width="5" height="9" fill="#fff2bb" opacity=".7"/><rect x="812" y="118" width="5" height="9" fill="#fff2bb" opacity=".7"/><path fill="#b0c7b0" d="M824 170V129h29V170"/><rect x="830" y="135" width="5" height="9" fill="#fff2bb" opacity=".7"/><rect x="840" y="135" width="5" height="9" fill="#fff2bb" opacity=".7"/><path fill="#8cb6ac" d="M852 170V105h29V170"/><rect x="858" y="111" width="5" height="9" fill="#fff2bb" opacity=".7"/><rect x="868" y="111" width="5" height="9" fill="#fff2bb" opacity=".7"/><path fill="#78a9a3" d="M880 170V122h29V170"/><rect x="886" y="128" width="5" height="9" fill="#fff2bb" opacity=".7"/><rect x="896" y="128" width="5" height="9" fill="#fff2bb" opacity=".7"/><path fill="#b0c7b0" d="M908 170V98h29V170"/><rect x="914" y="104" width="5" height="9" fill="#fff2bb" opacity=".7"/><rect x="924" y="104" width="5" height="9" fill="#fff2bb" opacity=".7"/><path fill="#8cb6ac" d="M936 170V115h29V170"/><rect x="942" y="121" width="5" height="9" fill="#fff2bb" opacity=".7"/><rect x="952" y="121" width="5" height="9" fill="#fff2bb" opacity=".7"/><path fill="#78a9a3" d="M964 170V132h29V170"/><rect x="970" y="138" width="5" height="9" fill="#fff2bb" opacity=".7"/><rect x="980" y="138" width="5" height="9" fill="#fff2bb" opacity=".7"/><path fill="#b0c7b0" d="M992 170V108h29V170"/><rect x="998" y="114" width="5" height="9" fill="#fff2bb" opacity=".7"/><rect x="1008" y="114" width="5" height="9" fill="#fff2bb" opacity=".7"/><path fill="#8cb6ac" d="M1020 170V125h29V170"/><rect x="1026" y="131" width="5" height="9" fill="#fff2bb" opacity=".7"/><rect x="1036" y="131" width="5" height="9" fill="#fff2bb" opacity=".7"/><path fill="#78a9a3" d="M1048 170V101h29V170"/><rect x="1054" y="107" width="5" height="9" fill="#fff2bb" opacity=".7"/><rect x="1064" y="107" width="5" height="9" fill="#fff2bb" opacity=".7"/><path fill="#b0c7b0" d="M1076 170V118h29V170"/><rect x="1082" y="124" width="5" height="9" fill="#fff2bb" opacity=".7"/><rect x="1092" y="124" width="5" height="9" fill="#fff2bb" opacity=".7"/><path fill="#639684" d="M95 154Q155 99 230 142T410 141T618 147T822 148T1105 142V171H95Z"/>
-<path d="M96 0V174H1104V0M400 0V170M800 0V170" fill="none" stroke="#c78b57" stroke-width="14"/><path d="M100 0V168H1100V0M404 0V170M804 0V170" fill="none" stroke="#f8d599" stroke-width="7"/>
-<use href="#login-lamp" x="343"/><use href="#login-lamp" x="858"/>
-<path d="M0 198H1200V230H0Z" fill="#bd8054"/><rect y="184" width="1200" height="36" fill="#edb67d"/><path d="M0 186H1200" stroke="#ffdb9d" stroke-width="5"/>
-<use href="#login-pot" transform="translate(41 153) scale(1.3)"/><use href="#login-books" x="1086" y="190"/><use href="#login-pot" transform="translate(1127 148) scale(.72)"/>
-<circle cx="51" cy="57" r="30" fill="#fff9de" stroke="#ac714a" stroke-width="5"/><path d="M51 37V57L65 63" fill="none" stroke="#3a584a" stroke-width="4" stroke-linecap="round"/><g transform="translate(200 0)"><rect x="-74" y="104" width="148" height="90" rx="32" fill="#486343"/><ellipse cy="196" rx="134" ry="10" fill="#a45b31" opacity=".22"/><g stroke="#486343" stroke-width="4" fill="#add274" stroke-linejoin="round"><path d="M-56 108Q-54 40 -5 41Q50 36 55 98L57 126Q54 170 0 165Q-60 166 -56 108Z"/><path fill="#6bae57" d="M-4 42Q-32 40 -33 16Q-9 12 -4 42Q-1 10 26 15Q26 39 -4 42Z"/><path d="M-85 184Q-76 135 0 144Q74 135 85 184Z" fill="#387960"/></g>
- <ellipse cy="110" rx="49" ry="38" fill="#fff3dc"/>
- <g fill="#263e40"><ellipse cx="-22" cy="105" rx="4" ry="6"/><ellipse cx="22" cy="105" rx="4" ry="6"/></g><path d="M-7 116q7 9 14 0" stroke="#263e40" stroke-width="3" stroke-linecap="round" fill="none"/>
- <g fill="#f69f8b"><ellipse cx="-35" cy="117" rx="8" ry="4"/><ellipse cx="35" cy="117" rx="8" ry="4"/></g><path d="M-57 104Q-65 42 0 44T57 104" stroke="#234f46" stroke-width="7" fill="none"/><g fill="#356857"><rect x="-67" y="88" width="18" height="40" rx="8"/><rect x="49" y="88" width="18" height="40" rx="8"/></g><path d="M-52 194L-61 144Q-62 136 -53 136H53Q62 136 61 144L52 194Z" fill="#fff6df" stroke="#665849" stroke-width="3"/><rect x="-65" y="192" width="130" height="6" rx="3" fill="#665849"/><circle cy="166" r="9" fill="#387960"/>
- <path d="M92 168q28 -4 16 14q-6 6 -16 2" fill="none" stroke="#387960" stroke-width="6"/><rect x="70" y="161" width="29" height="35" rx="7" fill="#387960"/><path d="M83 153q-5 -5 0 -13" stroke="white" stroke-width="3" fill="none"/></g><g transform="translate(600 0)"><rect x="-74" y="104" width="148" height="90" rx="32" fill="#293d61"/><ellipse cy="196" rx="134" ry="10" fill="#a45b31" opacity=".22"/><g stroke="#293d61" stroke-width="4" fill="#647fba" stroke-linejoin="round"><path d="M-62 88L-59 34Q-58 23 -47 31L-21 51Q0 45 22 51L50 29Q61 22 61 38L62 88Q80 163 0 165Q-82 164 -62 88Z"/><path fill="#ffb898" stroke="none" d="M-49 66V44L-30 58M49 66V44L30 58"/><path d="M-85 184Q-76 135 0 144Q74 135 85 184Z" fill="#254981"/></g>
- <ellipse cy="110" rx="49" ry="38" fill="#fff3dc"/>
- <g fill="#263e40"><ellipse cx="-22" cy="105" rx="4" ry="6"/><ellipse cx="22" cy="105" rx="4" ry="6"/></g><path d="M-7 116q7 9 14 0" stroke="#263e40" stroke-width="3" stroke-linecap="round" fill="none"/>
- <g fill="#f69f8b"><ellipse cx="-35" cy="117" rx="8" ry="4"/><ellipse cx="35" cy="117" rx="8" ry="4"/></g><g stroke="#243748" stroke-width="3.5" fill="none"><circle cx="-22" cy="104" r="18"/><circle cx="22" cy="104" r="18"/><path d="M-4 103h8"/></g><path d="M-52 194L-61 144Q-62 136 -53 136H53Q62 136 61 144L52 194Z" fill="#fff6df" stroke="#665849" stroke-width="3"/><rect x="-65" y="192" width="130" height="6" rx="3" fill="#665849"/><circle cy="166" r="9" fill="#254981"/>
- <path d="M92 168q28 -4 16 14q-6 6 -16 2" fill="none" stroke="#254981" stroke-width="6"/><rect x="70" y="161" width="29" height="35" rx="7" fill="#254981"/><path d="M83 153q-5 -5 0 -13" stroke="white" stroke-width="3" fill="none"/></g><g transform="translate(1000 0)"><rect x="-74" y="104" width="148" height="90" rx="32" fill="#624e78"/><ellipse cy="196" rx="134" ry="10" fill="#a45b31" opacity=".22"/><g stroke="#624e78" stroke-width="4" fill="#cfb2ed" stroke-linejoin="round"><rect x="-37" y="10" width="26" height="77" rx="14" transform="rotate(-13 -21 65)"/><rect x="11" y="6" width="27" height="78" rx="14" transform="rotate(12 21 65)"/><ellipse cy="107" rx="64" ry="56"/><path d="M-85 184Q-76 135 0 144Q74 135 85 184Z" fill="#9066bd"/></g>
- <ellipse cy="110" rx="49" ry="38" fill="#fff3dc"/>
- <g fill="#263e40"><ellipse cx="-22" cy="105" rx="4" ry="6"/><ellipse cx="22" cy="105" rx="4" ry="6"/></g><path d="M-7 116q7 9 14 0" stroke="#263e40" stroke-width="3" stroke-linecap="round" fill="none"/>
- <g fill="#f69f8b"><ellipse cx="-35" cy="117" rx="8" ry="4"/><ellipse cx="35" cy="117" rx="8" ry="4"/></g><circle cx="42" cy="58" r="10" fill="#fff"/><circle cx="53" cy="69" r="10" fill="#fff"/><circle cx="42" cy="80" r="10" fill="#fff"/><circle cx="31" cy="69" r="10" fill="#fff"/><circle cx="42" cy="69" r="8" fill="#ffba39"/><path d="M-52 194L-61 144Q-62 136 -53 136H53Q62 136 61 144L52 194Z" fill="#fff6df" stroke="#665849" stroke-width="3"/><rect x="-65" y="192" width="130" height="6" rx="3" fill="#665849"/><circle cy="166" r="9" fill="#9066bd"/>
- <path d="M92 168q28 -4 16 14q-6 6 -16 2" fill="none" stroke="#9066bd" stroke-width="6"/><rect x="70" y="161" width="29" height="35" rx="7" fill="#9066bd"/><path d="M83 153q-5 -5 0 -13" stroke="white" stroke-width="3" fill="none"/></g><use href="#login-pot" transform="translate(414 176) scale(.7)"/><use href="#login-books" x="753" y="184"/></svg>
+<img id="welcome" src="winter.webp" width="1536" height="512" alt="크롱, 뽀로로, 루피의 겨울 사무실">
 <h1>오피스 로그인</h1>
 <p>등록한 Firebase 계정으로 접속하세요.</p>
 <form id="signin" method="dialog">
@@ -132,35 +123,7 @@ details.task-times>small:nth-of-type(4){border-top:1px solid #cadad3;padding-top
 <small id="connection">Firebase 연결 준비 중</small>
 </section>
 <div id="office" hidden>
-<div class="studio"><svg viewBox="0 0 1200 230" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="햇살이 드는 사무실에서 함께 일하는 피클, 도쿄, 뮤즈">
-<defs>
-<linearGradient id="sky" x2="0" y2="1"><stop stop-color="#bde2eb"/><stop offset="1" stop-color="#fff2cd"/></linearGradient>
-<g id="pot"><path fill="#40765a" d="M-3 0Q-45 -8 -39 -48Q-3 -46 -3 0M3 0Q36 -1 40 -42Q6 -43 3 0"/><path fill="#72a461" d="M0 0Q-25 -54 0 -75Q25 -57 0 0"/><path fill="#fff3d6" d="M-27 -8H27L21 26H-21Z"/><rect x="-30" y="-12" width="60" height="9" rx="3" fill="#eab679"/></g>
-<g id="books"><rect width="78" height="11" rx="3" fill="#4a7b79"/><rect x="7" y="-12" width="72" height="12" rx="3" fill="#e47b55"/><rect x="1" y="-23" width="70" height="11" rx="3" fill="#f7c354"/><path d="M12 -6h56M7 5h65" stroke="#fff2cd" stroke-width="5"/></g>
-<g id="lamp"><path d="M0 0V47" stroke="#486355" stroke-width="3"/><circle cy="63" r="12" fill="#fff6bf"/><path fill="#e9a441" d="M-32 62Q-28 37 0 37T32 62Z"/></g>
-</defs>
-<rect width="1200" height="230" fill="#ffe9c5"/>
-<rect x="96" width="1008" height="170" fill="url(#sky)"/>
-<circle cx="747" cy="60" r="36" fill="#fff3bf"/><circle cx="747" cy="60" r="28" fill="#ffd066"/>
-<path fill="#fffef4" opacity=".85" d="M151 62q8 -17 24 -14q14 -37 47 -7q23 -7 31 21ZM845 45q9 -17 31 -13q22 -30 46 0q17 -2 28 13ZM478 85q9 -19 28 -15q17 -25 35 0l23 15Z"/>
-<path d="M97 122Q266 34 440 119T780 99T1104 114V170H97Z" fill="#a5c9ae"/><path fill="#8cb6ac" d="M96 170V97h29V170"/><rect x="102" y="103" width="5" height="9" fill="#fff2bb" opacity=".7"/><rect x="112" y="103" width="5" height="9" fill="#fff2bb" opacity=".7"/><path fill="#78a9a3" d="M124 170V114h29V170"/><rect x="130" y="120" width="5" height="9" fill="#fff2bb" opacity=".7"/><rect x="140" y="120" width="5" height="9" fill="#fff2bb" opacity=".7"/><path fill="#b0c7b0" d="M152 170V131h29V170"/><rect x="158" y="137" width="5" height="9" fill="#fff2bb" opacity=".7"/><rect x="168" y="137" width="5" height="9" fill="#fff2bb" opacity=".7"/><path fill="#8cb6ac" d="M180 170V107h29V170"/><rect x="186" y="113" width="5" height="9" fill="#fff2bb" opacity=".7"/><rect x="196" y="113" width="5" height="9" fill="#fff2bb" opacity=".7"/><path fill="#78a9a3" d="M208 170V124h29V170"/><rect x="214" y="130" width="5" height="9" fill="#fff2bb" opacity=".7"/><rect x="224" y="130" width="5" height="9" fill="#fff2bb" opacity=".7"/><path fill="#b0c7b0" d="M236 170V100h29V170"/><rect x="242" y="106" width="5" height="9" fill="#fff2bb" opacity=".7"/><rect x="252" y="106" width="5" height="9" fill="#fff2bb" opacity=".7"/><path fill="#8cb6ac" d="M264 170V117h29V170"/><rect x="270" y="123" width="5" height="9" fill="#fff2bb" opacity=".7"/><rect x="280" y="123" width="5" height="9" fill="#fff2bb" opacity=".7"/><path fill="#78a9a3" d="M292 170V134h29V170"/><rect x="298" y="140" width="5" height="9" fill="#fff2bb" opacity=".7"/><rect x="308" y="140" width="5" height="9" fill="#fff2bb" opacity=".7"/><path fill="#b0c7b0" d="M320 170V110h29V170"/><rect x="326" y="116" width="5" height="9" fill="#fff2bb" opacity=".7"/><rect x="336" y="116" width="5" height="9" fill="#fff2bb" opacity=".7"/><path fill="#8cb6ac" d="M348 170V127h29V170"/><rect x="354" y="133" width="5" height="9" fill="#fff2bb" opacity=".7"/><rect x="364" y="133" width="5" height="9" fill="#fff2bb" opacity=".7"/><path fill="#78a9a3" d="M376 170V103h29V170"/><rect x="382" y="109" width="5" height="9" fill="#fff2bb" opacity=".7"/><rect x="392" y="109" width="5" height="9" fill="#fff2bb" opacity=".7"/><path fill="#b0c7b0" d="M404 170V120h29V170"/><rect x="410" y="126" width="5" height="9" fill="#fff2bb" opacity=".7"/><rect x="420" y="126" width="5" height="9" fill="#fff2bb" opacity=".7"/><path fill="#8cb6ac" d="M432 170V137h29V170"/><rect x="438" y="143" width="5" height="9" fill="#fff2bb" opacity=".7"/><rect x="448" y="143" width="5" height="9" fill="#fff2bb" opacity=".7"/><path fill="#78a9a3" d="M460 170V113h29V170"/><rect x="466" y="119" width="5" height="9" fill="#fff2bb" opacity=".7"/><rect x="476" y="119" width="5" height="9" fill="#fff2bb" opacity=".7"/><path fill="#b0c7b0" d="M488 170V130h29V170"/><rect x="494" y="136" width="5" height="9" fill="#fff2bb" opacity=".7"/><rect x="504" y="136" width="5" height="9" fill="#fff2bb" opacity=".7"/><path fill="#8cb6ac" d="M516 170V106h29V170"/><rect x="522" y="112" width="5" height="9" fill="#fff2bb" opacity=".7"/><rect x="532" y="112" width="5" height="9" fill="#fff2bb" opacity=".7"/><path fill="#78a9a3" d="M544 170V123h29V170"/><rect x="550" y="129" width="5" height="9" fill="#fff2bb" opacity=".7"/><rect x="560" y="129" width="5" height="9" fill="#fff2bb" opacity=".7"/><path fill="#b0c7b0" d="M572 170V99h29V170"/><rect x="578" y="105" width="5" height="9" fill="#fff2bb" opacity=".7"/><rect x="588" y="105" width="5" height="9" fill="#fff2bb" opacity=".7"/><path fill="#8cb6ac" d="M600 170V116h29V170"/><rect x="606" y="122" width="5" height="9" fill="#fff2bb" opacity=".7"/><rect x="616" y="122" width="5" height="9" fill="#fff2bb" opacity=".7"/><path fill="#78a9a3" d="M628 170V133h29V170"/><rect x="634" y="139" width="5" height="9" fill="#fff2bb" opacity=".7"/><rect x="644" y="139" width="5" height="9" fill="#fff2bb" opacity=".7"/><path fill="#b0c7b0" d="M656 170V109h29V170"/><rect x="662" y="115" width="5" height="9" fill="#fff2bb" opacity=".7"/><rect x="672" y="115" width="5" height="9" fill="#fff2bb" opacity=".7"/><path fill="#8cb6ac" d="M684 170V126h29V170"/><rect x="690" y="132" width="5" height="9" fill="#fff2bb" opacity=".7"/><rect x="700" y="132" width="5" height="9" fill="#fff2bb" opacity=".7"/><path fill="#78a9a3" d="M712 170V102h29V170"/><rect x="718" y="108" width="5" height="9" fill="#fff2bb" opacity=".7"/><rect x="728" y="108" width="5" height="9" fill="#fff2bb" opacity=".7"/><path fill="#b0c7b0" d="M740 170V119h29V170"/><rect x="746" y="125" width="5" height="9" fill="#fff2bb" opacity=".7"/><rect x="756" y="125" width="5" height="9" fill="#fff2bb" opacity=".7"/><path fill="#8cb6ac" d="M768 170V136h29V170"/><rect x="774" y="142" width="5" height="9" fill="#fff2bb" opacity=".7"/><rect x="784" y="142" width="5" height="9" fill="#fff2bb" opacity=".7"/><path fill="#78a9a3" d="M796 170V112h29V170"/><rect x="802" y="118" width="5" height="9" fill="#fff2bb" opacity=".7"/><rect x="812" y="118" width="5" height="9" fill="#fff2bb" opacity=".7"/><path fill="#b0c7b0" d="M824 170V129h29V170"/><rect x="830" y="135" width="5" height="9" fill="#fff2bb" opacity=".7"/><rect x="840" y="135" width="5" height="9" fill="#fff2bb" opacity=".7"/><path fill="#8cb6ac" d="M852 170V105h29V170"/><rect x="858" y="111" width="5" height="9" fill="#fff2bb" opacity=".7"/><rect x="868" y="111" width="5" height="9" fill="#fff2bb" opacity=".7"/><path fill="#78a9a3" d="M880 170V122h29V170"/><rect x="886" y="128" width="5" height="9" fill="#fff2bb" opacity=".7"/><rect x="896" y="128" width="5" height="9" fill="#fff2bb" opacity=".7"/><path fill="#b0c7b0" d="M908 170V98h29V170"/><rect x="914" y="104" width="5" height="9" fill="#fff2bb" opacity=".7"/><rect x="924" y="104" width="5" height="9" fill="#fff2bb" opacity=".7"/><path fill="#8cb6ac" d="M936 170V115h29V170"/><rect x="942" y="121" width="5" height="9" fill="#fff2bb" opacity=".7"/><rect x="952" y="121" width="5" height="9" fill="#fff2bb" opacity=".7"/><path fill="#78a9a3" d="M964 170V132h29V170"/><rect x="970" y="138" width="5" height="9" fill="#fff2bb" opacity=".7"/><rect x="980" y="138" width="5" height="9" fill="#fff2bb" opacity=".7"/><path fill="#b0c7b0" d="M992 170V108h29V170"/><rect x="998" y="114" width="5" height="9" fill="#fff2bb" opacity=".7"/><rect x="1008" y="114" width="5" height="9" fill="#fff2bb" opacity=".7"/><path fill="#8cb6ac" d="M1020 170V125h29V170"/><rect x="1026" y="131" width="5" height="9" fill="#fff2bb" opacity=".7"/><rect x="1036" y="131" width="5" height="9" fill="#fff2bb" opacity=".7"/><path fill="#78a9a3" d="M1048 170V101h29V170"/><rect x="1054" y="107" width="5" height="9" fill="#fff2bb" opacity=".7"/><rect x="1064" y="107" width="5" height="9" fill="#fff2bb" opacity=".7"/><path fill="#b0c7b0" d="M1076 170V118h29V170"/><rect x="1082" y="124" width="5" height="9" fill="#fff2bb" opacity=".7"/><rect x="1092" y="124" width="5" height="9" fill="#fff2bb" opacity=".7"/><path fill="#639684" d="M95 154Q155 99 230 142T410 141T618 147T822 148T1105 142V171H95Z"/>
-<path d="M96 0V174H1104V0M400 0V170M800 0V170" fill="none" stroke="#c78b57" stroke-width="14"/><path d="M100 0V168H1100V0M404 0V170M804 0V170" fill="none" stroke="#f8d599" stroke-width="7"/>
-<use href="#lamp" x="343"/><use href="#lamp" x="858"/>
-<path d="M0 198H1200V230H0Z" fill="#bd8054"/><rect y="184" width="1200" height="36" fill="#edb67d"/><path d="M0 186H1200" stroke="#ffdb9d" stroke-width="5"/>
-<use href="#pot" transform="translate(41 153) scale(1.3)"/><use href="#books" x="1086" y="190"/><use href="#pot" transform="translate(1127 148) scale(.72)"/>
-<circle cx="51" cy="57" r="30" fill="#fff9de" stroke="#ac714a" stroke-width="5"/><path d="M51 37V57L65 63" fill="none" stroke="#3a584a" stroke-width="4" stroke-linecap="round"/><g transform="translate(200 0)"><rect x="-74" y="104" width="148" height="90" rx="32" fill="#486343"/><ellipse cy="196" rx="134" ry="10" fill="#a45b31" opacity=".22"/><g stroke="#486343" stroke-width="4" fill="#add274" stroke-linejoin="round"><path d="M-56 108Q-54 40 -5 41Q50 36 55 98L57 126Q54 170 0 165Q-60 166 -56 108Z"/><path fill="#6bae57" d="M-4 42Q-32 40 -33 16Q-9 12 -4 42Q-1 10 26 15Q26 39 -4 42Z"/><path d="M-85 184Q-76 135 0 144Q74 135 85 184Z" fill="#387960"/></g>
- <ellipse cy="110" rx="49" ry="38" fill="#fff3dc"/>
- <g fill="#263e40"><ellipse cx="-22" cy="105" rx="4" ry="6"/><ellipse cx="22" cy="105" rx="4" ry="6"/></g><path d="M-7 116q7 9 14 0" stroke="#263e40" stroke-width="3" stroke-linecap="round" fill="none"/>
- <g fill="#f69f8b"><ellipse cx="-35" cy="117" rx="8" ry="4"/><ellipse cx="35" cy="117" rx="8" ry="4"/></g><path d="M-57 104Q-65 42 0 44T57 104" stroke="#234f46" stroke-width="7" fill="none"/><g fill="#356857"><rect x="-67" y="88" width="18" height="40" rx="8"/><rect x="49" y="88" width="18" height="40" rx="8"/></g><path d="M-52 194L-61 144Q-62 136 -53 136H53Q62 136 61 144L52 194Z" fill="#fff6df" stroke="#665849" stroke-width="3"/><rect x="-65" y="192" width="130" height="6" rx="3" fill="#665849"/><circle cy="166" r="9" fill="#387960"/>
- <path d="M92 168q28 -4 16 14q-6 6 -16 2" fill="none" stroke="#387960" stroke-width="6"/><rect x="70" y="161" width="29" height="35" rx="7" fill="#387960"/><path d="M83 153q-5 -5 0 -13" stroke="white" stroke-width="3" fill="none"/></g><g transform="translate(600 0)"><rect x="-74" y="104" width="148" height="90" rx="32" fill="#293d61"/><ellipse cy="196" rx="134" ry="10" fill="#a45b31" opacity=".22"/><g stroke="#293d61" stroke-width="4" fill="#647fba" stroke-linejoin="round"><path d="M-62 88L-59 34Q-58 23 -47 31L-21 51Q0 45 22 51L50 29Q61 22 61 38L62 88Q80 163 0 165Q-82 164 -62 88Z"/><path fill="#ffb898" stroke="none" d="M-49 66V44L-30 58M49 66V44L30 58"/><path d="M-85 184Q-76 135 0 144Q74 135 85 184Z" fill="#254981"/></g>
- <ellipse cy="110" rx="49" ry="38" fill="#fff3dc"/>
- <g fill="#263e40"><ellipse cx="-22" cy="105" rx="4" ry="6"/><ellipse cx="22" cy="105" rx="4" ry="6"/></g><path d="M-7 116q7 9 14 0" stroke="#263e40" stroke-width="3" stroke-linecap="round" fill="none"/>
- <g fill="#f69f8b"><ellipse cx="-35" cy="117" rx="8" ry="4"/><ellipse cx="35" cy="117" rx="8" ry="4"/></g><g stroke="#243748" stroke-width="3.5" fill="none"><circle cx="-22" cy="104" r="18"/><circle cx="22" cy="104" r="18"/><path d="M-4 103h8"/></g><path d="M-52 194L-61 144Q-62 136 -53 136H53Q62 136 61 144L52 194Z" fill="#fff6df" stroke="#665849" stroke-width="3"/><rect x="-65" y="192" width="130" height="6" rx="3" fill="#665849"/><circle cy="166" r="9" fill="#254981"/>
- <path d="M92 168q28 -4 16 14q-6 6 -16 2" fill="none" stroke="#254981" stroke-width="6"/><rect x="70" y="161" width="29" height="35" rx="7" fill="#254981"/><path d="M83 153q-5 -5 0 -13" stroke="white" stroke-width="3" fill="none"/></g><g transform="translate(1000 0)"><rect x="-74" y="104" width="148" height="90" rx="32" fill="#624e78"/><ellipse cy="196" rx="134" ry="10" fill="#a45b31" opacity=".22"/><g stroke="#624e78" stroke-width="4" fill="#cfb2ed" stroke-linejoin="round"><rect x="-37" y="10" width="26" height="77" rx="14" transform="rotate(-13 -21 65)"/><rect x="11" y="6" width="27" height="78" rx="14" transform="rotate(12 21 65)"/><ellipse cy="107" rx="64" ry="56"/><path d="M-85 184Q-76 135 0 144Q74 135 85 184Z" fill="#9066bd"/></g>
- <ellipse cy="110" rx="49" ry="38" fill="#fff3dc"/>
- <g fill="#263e40"><ellipse cx="-22" cy="105" rx="4" ry="6"/><ellipse cx="22" cy="105" rx="4" ry="6"/></g><path d="M-7 116q7 9 14 0" stroke="#263e40" stroke-width="3" stroke-linecap="round" fill="none"/>
- <g fill="#f69f8b"><ellipse cx="-35" cy="117" rx="8" ry="4"/><ellipse cx="35" cy="117" rx="8" ry="4"/></g><circle cx="42" cy="58" r="10" fill="#fff"/><circle cx="53" cy="69" r="10" fill="#fff"/><circle cx="42" cy="80" r="10" fill="#fff"/><circle cx="31" cy="69" r="10" fill="#fff"/><circle cx="42" cy="69" r="8" fill="#ffba39"/><path d="M-52 194L-61 144Q-62 136 -53 136H53Q62 136 61 144L52 194Z" fill="#fff6df" stroke="#665849" stroke-width="3"/><rect x="-65" y="192" width="130" height="6" rx="3" fill="#665849"/><circle cy="166" r="9" fill="#9066bd"/>
- <path d="M92 168q28 -4 16 14q-6 6 -16 2" fill="none" stroke="#9066bd" stroke-width="6"/><rect x="70" y="161" width="29" height="35" rx="7" fill="#9066bd"/><path d="M83 153q-5 -5 0 -13" stroke="white" stroke-width="3" fill="none"/></g><use href="#pot" transform="translate(414 176) scale(.7)"/><use href="#books" x="753" y="184"/></svg><div class="seats" id="seats"></div></div>
+<div class="studio"><div class="winterBar"><strong>팀 현황</strong><button type="button" id="motion">Ⅱ 움직임 끄기</button></div><canvas id="winter" width="384" height="128" aria-label="피클 크롱, 도쿄 뽀로로, 뮤즈 루피의 사무실"></canvas><div class="seats" id="seats"></div></div>
 <details id="pulsePanel" hidden><summary>감지 기록 · 최근 24시간</summary><div id="pulseStats"></div><small>한국 시간 · 인증 없는 참고용 수신 기록입니다. 전송 실패도 공백으로 표시됩니다. 분당 첫 신호만 집계하며, 예상 건수는 관측 기간과 설정 주기로 계산해 100%를 넘을 수 있습니다. 도쿄는 업무 완료 시각만 표시합니다.</small></details>
 <div class="bar"><div><h1>업무 보드</h1><small id="sync"></small> <small id="date"></small></div>
 <div class="flex"><button class="muted" id="talk">공용 대화 ↓</button><button id="new" hidden>＋ 새 업무 배정</button></div></div>
@@ -184,6 +147,79 @@ details.task-times>small:nth-of-type(4){border-top:1px solid #cadad3;padding-top
 </aside></div></div>
 </main>
 <footer>Sunnyside AI Office · 업무 수는 저장된 상태 기준입니다.</footer>
+<script>
+(()=>{
+ const canvas=document.getElementById('winter'),toggle=document.getElementById('motion');
+ if(!canvas?.getContext)return;
+ const c=canvas.getContext('2d'),base=document.createElement('canvas');
+ base.width=384;base.height=128;
+ const g=base.getContext('2d'),img=document.getElementById('welcome');
+ let timer,paused=matchMedia('(prefers-reduced-motion: reduce)').matches,ready=false;
+ const heads=[
+ 'M56 64Q56 59 60 55C53 43 64 35 73 38Q81 34 89 38C101 32 110 44 104 55Q115 69 106 74Q101 89 82 90Q60 90 56 64',
+ 'M149 61L149 54Q153 17 190 17Q224 17 230 55L230 61L225 62L220 82L216 81Q190 96 164 81L159 82L154 62Z',
+ 'M276 54L279 46Q271 39 281 36L294 30L302 29L304 33L305 23L309 19L310 21L307 31L313 24L315 26L310 32L326 37Q339 32 337 45L333 47Q350 77 322 87Q296 96 279 80Q271 73 276 54'
+ ].map(d=>new Path2D(d));
+ const rect=(x,y,w,h,col)=>{c.fillStyle=col;c.fillRect(x,y,w,h)};
+ const ink='#36223a';
+ function frame(){
+   const time=Date.now(),n=paused?0:Math.floor(time/125);
+   c.drawImage(base,0,0);
+   for(let j=0;j<53;j++){
+     const x=44+(j*67+Math.round(Math.sin((n+j*7)/12)*2))%292,y=(j*19+Math.floor(n/(j%3+1)))%70;
+     if(x<55||x>109&&x<148||x>230&&x<274||y<16)rect(x,y,1,1,'#ffffffde');
+   }
+   const seats=document.querySelectorAll('#seats button');
+   heads.forEach((path,i)=>{
+     const b=seats[i],mode=b?.dataset.mode,late=b?.dataset.late==='yes',active=mode==='busy'||mode==='debate',done=time<Number(b?.dataset.until);
+     const t=n+i*11,x=[82,190,307][i],dy=paused?0:done?-Math.round(5*Math.abs(Math.sin(t*.58))):active?Math.round(Math.sin(t*.9)):Math.round(Math.sin(t*.26));
+     const dx=!paused&&mode==='debate'?Math.round(Math.sin(t*.3)*2):0;
+     c.save();c.translate(dx,dy);c.clip(path);c.drawImage(base,0,0);
+     if(!late&&t%39>2&&!done){
+       for(let k of [-1,1]){
+         let a=x+k*[13,14,11][i],y=[47,57,58][i];
+         rect(a-5,y-4,11,7,['#fff8e5','#ffeada','#f993a2'][i]);
+         a+=dx;rect(a-2,y-3,5,7,ink);rect(a-1,y-4,3,9,ink);rect(a-1,y-3,2,2,'#fff');rect(a+1,y+1,1,1,'#996674');
+       }
+     }
+     c.restore();
+     for(let k of [-1,1]){
+       const a=[79,192,316][i]+k*[27,25,25][i],y=108-(active&&!paused?(t+k+1)%4<2?3:0:0);
+       if(active||mode==='ask'&&k===1){
+         const h=mode==='ask'?y-14+dy:y;
+         if(mode==='ask'){
+           rect(a-4,h,9,y-h+2,ink);rect(a-3,h,7,y-h+2,['#e74131','#fbb51e','#ef85a3'][i]);
+         }
+         rect(a-4,h-3,9,7,ink);rect(a-3,h-4,7,9,ink);rect(a-3,h-2,7,6,['#d94433','#ffb728','#ec819b'][i]);rect(a-2,h-3,5,3,['#ff7860','#ffe174','#ffc0c4'][i]);
+       }
+     }
+     const mark=done?'✓':mode==='ask'?'!':mode==='debate'?'···':active?'✦':late?'zZ':mode==='queue'?'…':'';
+     if(mark){
+       const a=x+[32,42,37][i],y=22+dy;
+       rect(a-10,y-7,21,15,ink);rect(a-9,y-8,19,17,ink);rect(a-9,y-6,19,13,'#fffbe0');rect(a-8,y-7,17,15,'#fffbe0');rect(a-6,y+7,4,4,'#fffbe0');
+       c.fillStyle=ink;c.font='bold 11px monospace';c.textAlign='center';c.fillText(mark,a,y+4);
+     }
+   });
+ }
+ function sync(){
+   clearInterval(timer);toggle.textContent=paused?'▶ 움직임 켜기':'Ⅱ 움직임 끄기';
+   if(!ready||document.getElementById('office').hidden)return;
+   frame();if(!paused&&!document.hidden)timer=setInterval(frame,125);
+ }
+ toggle.onclick=()=>{paused=!paused;sync()};
+ document.addEventListener('visibilitychange',sync);
+ new MutationObserver(sync).observe(document.getElementById('office'),{attributes:true,attributeFilter:['hidden']});
+ new MutationObserver(()=>{if(ready)frame()}).observe(document.getElementById('seats'),{childList:true,subtree:true,attributes:true});
+ function load(){
+   g.imageSmoothingQuality='high';g.drawImage(img,0,0,384,128);
+   const pixels=g.getImageData(0,0,384,128),p=pixels.data;
+   for(let i=0;i<p.length;i+=4)for(let k=0;k<3;k++)p[i+k]=Math.round(((p[i+k]-128)*1.08+128)/20)*20;
+   g.putImageData(pixels,0,0);ready=true;sync();
+ }
+ if(img.complete&&img.naturalWidth)load();else img.addEventListener('load',load,{once:true});
+})();
+
+</script>
 <script type="module">
 const el = id => document.getElementById(id);
 el('signin').onsubmit = event => event.preventDefault();
@@ -427,7 +463,7 @@ async function start(){
       const state=pulseState||(!v?'수신 기록 없음':level?['','지연','주의','중단 의심'][level]:v.last.ok?'정상 수신':'조회 실패');
       const short=el('pulse-'+uid);
       if(short){
-        short.textContent=state+(v?' · '+Math.floor(v.gap/minute)+'분 전':'');
+        short.parentElement.dataset.late=level?'yes':'no';short.textContent=state+(v?' · '+Math.floor(v.gap/minute)+'분 전':'');
         short.style.color=level||v&&!v.last.ok?'#943e21':'#46645b';
       }
       const row=line(stats,'section','');
@@ -440,7 +476,7 @@ async function start(){
     const tok=el('pulse-'+tokyo);
     if(tok){
       const last=Math.max(0,...Object.values(snapshot.agents?.[tokyo]?.results||{}).map(r=>Number(r?.completedAt)||0));
-      tok.textContent='Gmail 방식'+(last?' · 최근 완료 '+new Date(last).toLocaleString('ko-KR',{timeZone:'Asia/Seoul',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false}):'');
+      tok.textContent='Gmail 호출'+(last?' · 최근 완료 '+new Date(last).toLocaleString('ko-KR',{timeZone:'Asia/Seoul',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false}):'');
     }
   }
   setInterval(paintPulse,15000);
@@ -632,9 +668,23 @@ async function start(){
     staff.forEach((u,i)=>{
       const mine=entries.filter(([id,t])=>t.agent===u);
       const count=s=>mine.filter(([id])=>statusOf(d,id)===s).length;
-      const b=line(el('seats'),'button',people[u]);
-      line(b,'span',roles[i]);line(b,'small','대기 '+count('대기')+' · 진행 중 '+count('진행 중')+' · 확인 '+count('확인 요청'));
-      if(uid===owner)line(b,'small','').id='pulse-'+u;
+      const running=count('진행 중'),asked=count('확인 요청'),queued=count('대기');
+      const status=running?'진행 중':asked?'확인 요청':queued?'대기':'';
+      const task=status&&mine.filter(([id])=>statusOf(d,id)===status).sort((a,b)=>b[1].created-a[1].created)[0][1];
+      const stage=task&&d.projects?.[task.project]?.stages?.[task.stage]?.kind;
+      const debate=running&&task.mode==='debate'&&stage!=='종합';
+      const b=line(el('seats'),'button','');
+      const name=line(b,'strong',people[u]);line(name,'span',roles[i]);
+      b.dataset.mode=running?(debate?'debate':'busy'):asked?'ask':queued?'queue':'idle';
+      const end=Math.max(0,...mine.map(([id])=>Number(resultOf(d,id)?.completedAt)||0));
+      if(end&&nowMs()-end<12000)b.dataset.until=Date.now()+12000-(nowMs()-end);
+      const label=running?(stage||'업무 중'):asked?'확인 요청':queued?'착수 대기':'대기 중';
+      line(b,'b',label+(count(status)>1?' +'+(count(status)-1):'')).className='presence';
+      const subject=task?String(task.brief||'').trim().split('\n')[0]:'배정된 업무 없음';
+      line(b,'small',subject).className='subject';
+      b.title=subject;
+      if(task)line(b,'small','대기 '+queued+' · 진행 '+running+' · 확인 '+asked);
+      if(uid===owner){const sig=line(b,'small','');sig.className='signal';sig.id='pulse-'+u}
       b.classList.toggle('active',seat===u);b.setAttribute('aria-pressed',seat===u);
       b.onclick=()=>{seat=seat===u?'':u;filter='전체';refresh()};
     });
