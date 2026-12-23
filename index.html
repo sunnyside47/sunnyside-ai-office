@@ -152,6 +152,25 @@ details.task-times>small:nth-of-type(4){border-top:1px solid #cadad3;padding-top
 .phaseResult small{display:block}
 .ticketBody details p{white-space:pre-wrap}
 @media(max-width:420px){.phaseBar button{font-size:13px}}
+#officeV2{background:white;border:1px solid #dbe4da;border-radius:16px;padding:15px 18px;margin:14px 0}
+#officeV2>summary{font-size:17px;letter-spacing:-.3px}
+#officeV2 .vline{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:12px 0}
+#officeV2 .vline input{flex:1;min-width:190px;margin:0}
+#officeV2 .vline select{width:auto;margin:0}
+#officeV2 [aria-pressed=true]{background:#16483c;color:white}
+#officeV2 .vstats{display:grid;grid-template-columns:repeat(6,1fr);gap:7px;margin:14px 0}
+#officeV2 .vstats div{padding:12px;background:#eef5f1;border-radius:12px}
+#officeV2 .vstats div:first-child{background:#ffda81}
+#officeV2 .vstats strong{display:block;line-height:1.2;font-size:25px;font-variant-numeric:tabular-nums}
+#officeV2 .vmeta,#officeV2 small{font-size:13px;color:#4a675e}
+#officeV2 .vnotice:not(:empty){font-size:14px;font-weight:600;color:#84430f;margin:6px 0}
+#officeV2 .vitem{background:white;border-radius:0;margin:0;padding:12px 0;border-bottom:1px solid #e1e9e4}
+#officeV2 .vitem summary small{display:block;font-weight:400;margin-top:3px}
+#officeV2 .vtag{display:inline-block;font-size:12px;border-radius:6px;padding:1px 7px;margin-right:8px;background:#e4f2e9}
+#officeV2 form{margin-top:10px;max-width:600px}
+#officeV2 a{color:#125648}
+#officeV2 .vledger{max-height:55vh;overflow:auto}
+@media(max-width:740px){#officeV2 .vstats{grid-template-columns:repeat(3,1fr)}#officeV2 .vstats div{padding:8px}#officeV2{padding:12px}#officeV2 .vline input{min-width:min(100%,180px)}}
 </style>
 <header><span class="logo">☀</span><strong>Sunnyside AI Office</strong><nav><small id="identity"></small><button id="logout" hidden>로그아웃</button></nav></header>
 <main>
@@ -171,6 +190,7 @@ details.task-times>small:nth-of-type(4){border-top:1px solid #cadad3;padding-top
 </section>
 <div id="office" hidden>
 <div class="studio"><div class="winterBar"><strong>팀 현황</strong><button type="button" id="motion">Ⅱ 움직임 끄기</button></div><canvas id="winter" width="384" height="128" aria-label="피클 크롱, 도쿄 뽀로로, 뮤즈 루피의 사무실"></canvas><div class="seats" id="seats"></div></div>
+<details id="officeV2" hidden><summary>통합 대시보드</summary></details>
 <details id="pulsePanel" hidden><summary>감지 기록 · 최근 24시간</summary><div id="pulseStats"></div><small>한국 시간 · 인증 없는 참고용 수신 기록입니다. 전송 실패도 공백으로 표시됩니다. 분당 첫 신호만 집계하며, 예상 건수는 관측 기간과 설정 주기로 계산해 100%를 넘을 수 있습니다. 도쿄는 업무 완료 시각만 표시합니다.</small></details>
 <div class="bar"><div><h1>업무 보드</h1><small id="sync"></small> <small id="date"></small></div>
 <div class="flex"><button class="muted" id="talk">공용 대화 ↓</button><button id="new" hidden>＋ 새 업무 배정</button></div></div>
@@ -944,6 +964,265 @@ async function start(){
     el('chat').reset();
   });
   let lastTasks='';
+
+  function mountV2(uid){
+    
+const normalize=s=>s.normalize('NFKC').toLowerCase().replace(/\s+/gu,' ').trim()
+async function candidate(org,title,edition,url,due,uid,known={}){
+ const u=new URL(url)
+ if(u.protocol!=='https:'||u.username||u.password||[...u.searchParams.keys()].some(k=>/^(token|key|access_token|auth|email|sig|signature)$/i.test(k)))throw Error('Use a public notice URL')
+ u.hash=''
+ const text=[org,title,edition].map(normalize)
+ if(text.some(t=>!t))throw Error('Include edition/round and organizer')
+ const bytes=new TextEncoder().encode(JSON.stringify(text))
+ const key=[...new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))].map(i=>i.toString(16).padStart(2,'0')).join('')
+ if(known[key])throw Error('already listed')
+ const similar=Object.entries(known).filter(([,r])=>r.url===u.href||normalize(r.title)===text[1]).map(([k])=>k)
+ return {key,similar,value:{org,title,edition,url:u.href,due,by:uid,at:{'.sv':'timestamp'},state:'new'}}
+}
+function change(id,current,state,note,uid){
+ const seq=(current?.seq||0)+1
+ const event=crypto.randomUUID().replaceAll('-','')
+ const data={state,note,by:uid,at:{'.sv':'timestamp'},seq}
+ return {[`workflow/${id}`]:{...data,event},[`activity/${id}/${event}`]:data}
+}
+function totals(rows,workflow={}){
+ const counts={total:0,applied:0}
+ for(const [k,r] of Object.entries(rows)){
+  const s=workflow[k]?.state||r.status||r.state
+  counts.total++
+  counts[s]=(counts[s]||0)+1
+  if(['wait','miss','won','received','check'].includes(s))counts.applied++
+ }
+ return counts
+}
+
+
+    const root=el('officeV2'), me=uid===owner, canReport=me||uid===pickle;
+    const panes={};
+    if(uid!==muse)panes.contests='공모전·이벤트';
+    if(canReport)panes.surveys='설문';
+    if(uid!==pickle)panes.social='SNS';
+    if(me)panes.finance='수입·비용';
+    const captions={new:'신규 후보',review:'검토 중',making:'제작 중',ready:'응모 승인',applying:'응모 중',wait:'발표 대기',check:'결과 확인 중',hold:'직접 응모 보류',miss:'미당첨',won:'당첨',received:'수령 완료',excluded:'제외'};
+    const next={new:['review'],...(canReport?{ready:['applying'],applying:['wait','review'],wait:['check','miss','won'],check:['miss','won']}:{}),...(me?{review:['ready','making','excluded'],hold:['ready','making','excluded'],making:['ready','excluded'],won:['received'],miss:['check'],excluded:['review']}:{})};
+    const dbPath=k=>dbSDK.ref(db,'v2/'+k);
+    let active=true,mode=Object.keys(panes)[0],stops=[],epoch=0;
+    const clear=()=>{epoch++;stops.splice(0).forEach(stop=>stop());};
+    const current=()=>active&&auth.currentUser?.uid===uid;
+    const add=(p,t,v='',cls='')=>{const n=line(p,t,v);if(cls)n.className=cls;return n};
+    const btn=(p,t,run,c='muted')=>{const b=add(p,'button',t,c);b.type='button';b.onclick=run;return b};
+    function options(p,title,values){
+      const select=add(p,'select');select.setAttribute('aria-label',title);
+      for(const [v,t] of Object.entries(values))add(select,'option',t).value=v;
+      return select;
+    }
+    const when=t=>new Date(t).toLocaleString('ko-KR',{timeZone:'Asia/Seoul',dateStyle:'short',timeStyle:'short'});
+    const canon=o=>o&&typeof o==='object'?Object.fromEntries(Object.keys(o).sort().map(k=>[k,canon(o[k])])):o;
+    async function verified(data){
+      const payload=JSON.stringify(canon({baseline:data.baseline,contests:data.contests}));
+      const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(payload));
+      return [...new Uint8Array(hash)].map(x=>x.toString(16).padStart(2,'0')).join('')==='52ae10b6694ed7efee08ff3b6983154d36282b3dac89dd5cb713517be1da623d';
+    }
+    const box=add(root,'div'), tabs=add(box,'div','','vline'), net=add(box,'small'), host=add(box,'div');
+    const tabButtons=Object.entries(panes).map(([k,title])=>[k,btn(tabs,title,()=>{if(k!==mode){mode=k;openPane()}})]);
+    function openPane(){
+      clear();host.replaceChildren();net.textContent='';
+      if(!current()||!root.open)return;
+      const local=epoch,ok=()=>current()&&local===epoch;
+      for(const [k,b] of tabButtons)b.setAttribute('aria-pressed',String(k===mode));
+      const contest=mode==='contests', paths=contest?['baseline','contests','candidates','workflow']:[mode];
+      let online=false,verifiedData=false,render=null,locked=false,seq=0;
+      const data=Object.create(null);
+      const problem=add(host,'div','','vnotice'),panel=add(host,'div');
+      problem.setAttribute('role','status');
+      problem.textContent='불러오는 중…';
+      function fail(msg){
+        if(!ok())return;clear();panel.replaceChildren();net.textContent='';problem.textContent=msg+' · 접었다 다시 열어 주세요.';
+      }
+      function watch(ref,fn){
+        stops.push(dbSDK.onValue(ref,s=>{if(ok())fn(s.val())},()=>fail('읽기 권한을 확인하세요')));
+      }
+      watch(dbSDK.ref(db,'.info/connected'),v=>{online=v===true;net.textContent=online?'● 실시간 연결 · 한국 시간':'연결 대기 · 저장 중지';});
+      const rows=()=>({...data.contests,...data.candidates});
+      const stateOf=(id,r)=>data.workflow[id]?.state||r.status||r.state;
+      function submit(form,caption,handler){
+        const feedback=add(form,'div','','vnotice');feedback.setAttribute('role','alert');
+        const button=add(form,'button',caption);button.type='submit';
+        form.onsubmit=async e=>{
+          e.preventDefault();
+          if(!ok()||locked||!verifiedData||!online){feedback.textContent='연결과 저장 상태를 확인하세요.';return;}
+          locked=true;button.disabled=true;feedback.textContent='';problem.textContent='저장 중…';
+          try{
+            const message=await handler(Object.fromEntries([...new FormData(form)].map(([k,v])=>[k,v.trim()])));
+            if(!ok())return;
+            if(message){form.reset();problem.textContent=message;}
+            else problem.textContent='';
+          }catch(err){
+            if(!ok())return;
+            feedback.textContent=problem.textContent=err.userText||'저장 실패 · 권한, 중복 또는 다른 사용자의 변경을 확인하세요.';
+          }finally{locked=false;button.disabled=false;}
+        };
+      }
+      function required(f,title,key,type='text',len=240){
+        const l=add(f,'label',title),n=add(l,'input');n.type=type;n.name=key;n.required=true;n.maxLength=len;
+        if(type==='number'){n.min=0;n.max=100000000000;n.step=1}
+        if(type==='text')n.pattern='.*\\S.*';
+        return n;
+      }
+      
+      function other(){
+        if(mode!=='social'||me||uid===muse){
+          const d=add(panel,'details');add(d,'summary','＋ '+panes[mode]+' 기록 추가');
+          const f=add(d,'form');
+          if(mode==='surveys'){
+            required(f,'설문 사이트','site','text',80);
+            options(f,'단위',{P:'포인트',USD_CENTS:'미국 센트'}).name='unit';
+            required(f,'잔액 (선택 단위의 정수)','balance','number');
+          }else if(mode==='social'){
+            required(f,'계정','account','text',80);required(f,'시작일','from','date');required(f,'종료일','until','date');
+            required(f,'조회 수','views','number');required(f,'반응 수','interactions','number');
+          }else{
+            options(f,'구분',{income:'수입',expense:'비용'}).name='type';
+            required(f,'금액 (원)','krw','number').min=1;
+            required(f,'내역','memo','text',120);
+          }
+          submit(f,'기록 저장',async record=>{
+            if(record.from>record.until)throw {userText:'기간을 확인하세요.'};
+            for(const k of ['balance','views','interactions','krw'])if(k in record)record[k]=Number(record[k]);
+            await dbSDK.set(dbSDK.push(dbPath(mode)),{...record,at:{'.sv':'timestamp'},by:uid});d.open=false;return '기록이 저장됐습니다.';
+          });
+        }
+        const list=add(panel,'div','','vledger');
+        return ()=>{
+          list.replaceChildren();
+          const items=Object.values(data[mode]).sort((a,b)=>b.at-a.at);
+          if(!items.length)add(list,'p','등록된 기록이 없습니다.');
+          const fmt=v=>v.toLocaleString('ko-KR');
+          if(mode==='finance'&&items.length)for(const [k,t]of [['income','수입'],['expense','비용']])add(list,'strong',`${t} ${fmt(items.reduce((s,v)=>s+(v.type===k?v.krw:0),0))}원  `);
+          for(const r of items){
+            const item=add(list,'article');
+            add(item,'strong',mode==='surveys'?`${r.site} · ${r.unit==='P'?fmt(r.balance)+' P':'$'+(r.balance/100).toFixed(2)}`:mode==='social'?`${r.account} · ${r.from} ~ ${r.until} · 조회 ${fmt(r.views)} · 반응 ${fmt(r.interactions)}`:`${r.type==='income'?'수입':'비용'} ${fmt(r.krw)}원 · ${r.memo}`);
+            add(item,'div',`${when(r.at)} · ${people[r.by]||''}`,'vmeta');
+          }
+        };
+      }
+
+
+      
+      function board(){
+        add(panel,'small',` · ${data.baseline.sourceKst} 기준 원본 ${data.baseline.count}건 일치`);
+        const stats=add(panel,'div','','vstats');
+        const d=add(panel,'details');add(d,'summary','＋ 신규 후보 등록');
+        add(d,'small','공개 공고만 등록하세요. 개인 링크와 인증 정보는 제외합니다.');
+        const form=add(d,'form');
+        required(form,'주최 기관','org');required(form,'공고 제목','title');
+        required(form,'연도·회차','edition','text',100);required(form,'공식 공고 URL','url','url',1600);
+        required(form,'접수 마감일','due','date');
+        const bar=add(panel,'div','','vline'),q=add(bar,'input');
+        q.type='search';q.placeholder='제목, 주최 기관, 원본 ID 검색';q.setAttribute('aria-label',q.placeholder);
+        const status=options(bar,'진행 상태',{'':'전체 상태',...captions});
+        const count=add(panel,'div','','vmeta'),list=add(panel,'div'),pager=add(panel,'div','','vline');
+        let page=0;
+        function reset(){page=0;draw()}
+        q.oninput=status.onchange=reset;
+        submit(form,'후보 저장',async r=>{
+          let result;
+          try{result=await candidate(r.org,r.title,r.edition,r.url,r.due,uid,rows())}
+          catch(err){throw {userText:err.message==='already listed'?'같은 주최 기관·제목·회차의 후보가 있습니다.':'입력 내용과 공개 HTTPS 주소를 확인하세요.'}}
+          const {key,similar,value}=result;
+          if(similar.length&&!confirm(`제목 또는 주소가 일치하는 ${similar.length}건이 있습니다.\n${similar.slice(0,4).map(id=>rows()[id].title).join('\n')}\n별도 행사로 등록할까요?`))return;
+          if(!ok()||!online||!verifiedData)return;
+          await dbSDK.set(dbPath('candidates/'+key),value);
+          if(ok()){d.open=false;q.value='';status.value='new';reset()}
+          return '후보를 등록했습니다.';
+        });
+        function detail(id,r,state){
+          const item=add(list,'details','','vitem'),h=add(item,'summary');
+          add(h,'span',captions[state],'vtag');add(h,'strong',r.title);
+          add(h,'small',`${r.org||'주최 미표기'} · 마감 ${r.due||'미정'} · 발표 ${r.announce||'미정'}`);
+          add(item,'div',r.source?`${r.source} · ${r.ordinal+1}번 · ${r.id}`:`직접 등록 · ${r.edition} · ${people[r.by]||''}`,'vmeta');
+          if(r.prize)add(item,'p',r.prize);
+          if(r.url)try{
+            const u=new URL(r.url);
+            if(['http:','https:'].includes(u.protocol)&&!u.username&&!u.password){
+              const link=add(item,'a','공고 보기 ↗');link.href=u.href;link.target='_blank';link.rel='noopener noreferrer';
+            }
+          }catch{}
+          const prev=data.workflow[id];
+          if(prev){
+            add(item,'p',`${when(prev.at)} · ${people[prev.by]||''} · ${prev.note}`);
+            const log=add(item,'div');
+            btn(log,'변경 이력 보기',async()=>{
+              try{
+                const snap=await dbSDK.get(dbPath('activity/'+id));
+                if(!ok())return;
+                log.replaceChildren();
+                for(const e of Object.values(snap.val()||{}).sort((a,b)=>b.seq-a.seq))
+                  add(log,'div',`${when(e.at)} · ${people[e.by]||''} · ${captions[e.state]} · ${e.note}`,'vmeta');
+              }catch{log.textContent='이력을 불러올 수 없습니다.'}
+            });
+          }
+          if(!next[state])return;
+          const f=add(item,'form');
+          add(f,'small','상태와 근거만 기록합니다. 외부 제출·발송은 별도 승인이 필요합니다.');
+          const to=options(f,'다음 상태',{'':'변경할 상태 선택',...Object.fromEntries(next[state].map(s=>[s,captions[s]]))});to.name='state';to.required=true;
+          required(f,'확인 근거 또는 메모','note','text',280);
+          submit(f,'상태 저장',async v=>{
+            if(prev!==data.workflow[id]||!next[state].includes(v.state))throw {userText:'상태를 다시 확인하세요.'};
+            if(!confirm(`${r.title}\n${captions[state]} → ${captions[v.state]}\n${v.note}\n저장할까요?`))return;
+            await dbSDK.update(dbSDK.ref(db,'v2'),change(id,prev,v.state,v.note,uid));
+            return '상태와 변경 이력을 저장했습니다.';
+          });
+        }
+        function draw(){
+          const all=rows(),summary=totals(all,data.workflow),term=normalize(q.value);
+          stats.replaceChildren();list.replaceChildren();pager.replaceChildren();
+          for(const [k,t] of Object.entries({total:'전체',applied:'응모 완료',wait:'발표 대기',hold:'보류',miss:'미당첨',won:'당첨'})){
+            const tile=add(stats,'div');add(tile,'small',t);add(tile,'strong',String((summary[k]||0)+(k==='won'?summary.received||0:0)));
+          }
+          const matches=Object.entries(all).filter(([id,r])=>(!status.value||stateOf(id,r)===status.value)&&normalize([r.title,r.org,r.id,r.edition].join(' ')).includes(term))
+            .sort(([,a],[,b])=>(b.at||0)-(a.at||0)||Number(b.source==='board_extra_items')-Number(a.source==='board_extra_items')||(b.ordinal||0)-(a.ordinal||0));
+          const pages=Math.max(1,Math.ceil(matches.length/10));page=Math.min(page,pages-1);
+          count.textContent=`검색 결과 ${matches.length}건 · 최초 이관 ${data.baseline.count}건 · 직접 등록 ${Object.keys(data.candidates).length}건`;
+          for(const [id,r] of matches.slice(page*10,page*10+10))detail(id,r,stateOf(id,r));
+          if(pages>1){
+            const move=delta=>{page+=delta;draw();bar.scrollIntoView({block:'nearest'})};
+            btn(pager,'이전',()=>move(-1)).disabled=!page;
+            add(pager,'small',`${page+1} / ${pages}`);
+            btn(pager,'다음',()=>move(1)).disabled=page===pages-1;
+          }
+        }
+        return draw;
+      }
+
+
+      for(const k of paths)watch(dbPath(k),async val=>{
+        data[k]=val||{};
+        if(!paths.every(key=>key in data))return;
+        const id=++seq;
+        try{
+          if(contest&&(!verifiedData||k==='baseline'||k==='contests')){
+            verifiedData=false;
+            const match=await verified(data);
+            if(!ok()||id!==seq)return;
+            if(!match)return fail('이관 원본이 일치하지 않아 표시와 저장을 중지했습니다');
+          }
+          verifiedData=true;
+          if(!render){problem.textContent='';render=contest?board():other();}
+          render();
+        }catch{fail('자료를 확인할 수 없습니다')}
+      });
+    }
+    const gate=uid===muse?'automation/'+uid+'/access':'baseline/count';
+    dbSDK.get(dbPath(gate)).then(s=>{
+      if(!current()||(uid!==muse&&s.val()!==365))return;
+      root.hidden=false;root.ontoggle=openPane;
+      if(root.open)openPane();
+    }).catch(()=>{ /* Keep the legacy board available until access is granted. */ });
+    return ()=>{active=false;clear();root.ontoggle=null;root.open=false;root.hidden=true;box.remove()};
+  }
+
   let unsubscribe=[];
   authSDK.onAuthStateChanged(auth,user=>{
     el('compose').close();session='';search.value=query='';expanded.clear();chosen.clear();pageIndex=0;el('boardPages').replaceChildren();snapshot={};manual=false;seat='';filter='전체';lastTasks='';
@@ -977,6 +1256,7 @@ async function start(){
     },()=>{pulseState='연결 확인 필요';pulseData={};paintPulse()}));
     session=uid;el('new').hidden=el('assign').hidden=uid!==owner;
     el('office').hidden=false;
+    unsubscribe.push(mountV2(uid));
     unsubscribe.push(dbSDK.onValue(dbSDK.ref(db,'.info/connected'),snap=>{
       el('sync').textContent=snap.val()?'● 데이터베이스 연결됨':'재연결 대기 중';
     }));
