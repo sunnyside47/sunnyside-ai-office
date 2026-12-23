@@ -171,6 +171,15 @@ details.task-times>small:nth-of-type(4){border-top:1px solid #cadad3;padding-top
 #officeV2 a{color:#125648}
 #officeV2 .vledger{max-height:55vh;overflow:auto}
 @media(max-width:740px){#officeV2 .vstats{grid-template-columns:repeat(3,1fr)}#officeV2 .vstats div{padding:8px}#officeV2{padding:12px}#officeV2 .vline input{min-width:min(100%,180px)}}
+#officeV2 .survey-view article{margin:0;padding:13px 0}
+#officeV2 .survey-view .vledger{margin-top:10px}
+#officeV2 .survey-head{display:flex;align-items:baseline;gap:4px 14px;justify-content:space-between;flex-wrap:wrap;font-variant-numeric:tabular-nums}
+#officeV2 .survey-head strong{min-width:0}
+#officeV2 .survey-balance{font-size:19px;color:#135845}
+#officeV2 .survey-view details{margin:7px 0 0;padding:7px 10px;font-size:14px}
+#officeV2 .survey-view details .survey-head{border-top:1px solid #dfe6de;margin-top:6px;padding-top:6px}
+#officeV2 .survey-view .vstats{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:580px){#officeV2 .survey-view .vstats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 <header><span class="logo">☀</span><strong>Sunnyside AI Office</strong><nav><small id="identity"></small><button id="logout" hidden>로그아웃</button></nav></header>
 <main>
@@ -1038,7 +1047,7 @@ function totals(rows,workflow={}){
       if(!current()||!root.open)return;
       const local=epoch,ok=()=>current()&&local===epoch;
       for(const [k,b] of tabButtons)b.setAttribute('aria-pressed',String(k===mode));
-      const contest=mode==='contests', paths=contest?['baseline','contests','candidates','workflow']:[mode];
+      const contest=mode==='contests', paths=contest?['baseline','contests','candidates','workflow']:mode==='surveys'?['surveys','surveyCatalog']:[mode];
       let online=false,verifiedData=false,render=null,locked=false,seq=0;
       const data=Object.create(null);
       const problem=add(host,'div','','vnotice'),panel=add(host,'div');
@@ -1077,29 +1086,173 @@ function totals(rows,workflow={}){
         if(type==='text')n.pattern='.*\\S.*';
         return n;
       }
-      
+            const surveyUnits={P:'포인트',USD_CENTS:'미국 센트',CASH:'캐시',KRW:'원'};
+      const surveyUnit=u=>({P:'P',USD:'USD_CENTS','$':'USD_CENTS','캐시':'CASH','원':'KRW',KRW:'KRW'})[u];
+      const unitLabels={...surveyUnits,USD_CENTS:'미국 달러'};
+      const surveyFmt=(v,u)=>u==='USD_CENTS'?'$'+(v/100).toFixed(2):v.toLocaleString('ko-KR')+' '+({P:'P',CASH:'캐시',KRW:'원'})[u];
+      function catalogIndex(){
+        const records=new Map(),aliases=new Map();
+        for(const x of data.surveyCatalog.panels||[]){
+          if(!records.has(x.panel_id))records.set(x.panel_id,{});
+          const row=records.get(x.panel_id);
+          row[x.source_type==='live_state'?'live':'initial']=x;
+          for(const a of [x.name,x.panel_id])aliases.set(normalize(a),row);
+        }
+        for(const row of records.values()){
+          row.main=row.live||row.initial;
+          row.unit=surveyUnit(row.main.original_unit);
+        }
+        return {records,aliases};
+      }
+      function surveyForm(f){
+        const site=required(f,'설문 사이트','site','text',80);
+        const choices=add(f,'datalist');choices.id='surveySites';site.setAttribute('list',choices.id);
+        const {records,aliases}=catalogIndex();
+        for(const row of records.values())add(choices,'option',row.main.name).value=row.main.name;
+        const unit=options(f,'단위',surveyUnits);unit.name='unit';
+        const balance=required(f,'잔액 (선택 단위의 정수)','balance','number');
+        const guide=add(f,'small');
+        function preview(){
+          const u=unit.value,value=balance.valueAsNumber;
+          guide.textContent=u==='USD_CENTS'?'미국 센트로 입력하세요. 예) $12.34 → 1234':unitLabels[u]+' 잔액을 정수로 입력하세요.';
+          if(balance.validity.valid&&Number.isSafeInteger(value))guide.textContent+=' 저장할 잔액 '+surveyFmt(value,u);
+        }
+        site.oninput=()=>{const row=aliases.get(normalize(site.value));if(row)unit.value=row.unit;preview()};
+        balance.oninput=unit.onchange=preview;
+        f.addEventListener('reset',()=>queueMicrotask(preview));preview();
+        return record=>{
+          const row=aliases.get(normalize(record.site));
+          if(row&&row.unit!==record.unit)throw {userText:'등록된 단위가 다릅니다. '+surveyUnits[row.unit]+' 기준으로 확인해 주세요.'};
+          if(row)record.site=row.main.name;
+        };
+      }
+      function surveyView(){
+        const out=add(panel,'div','','survey-view');
+        const catalog=data.surveyCatalog,{records,aliases}=catalogIndex();
+        if(records.size)add(out,'small','이관 원본 '+catalog.panels.length+'건 일치 · 초기값은 잔액에서 제외합니다.');
+        const stats=add(out,'div','','vstats');
+        const bar=add(out,'div','','vline');
+        const search=add(bar,'input');search.type='search';search.placeholder='설문 사이트 검색';
+        search.setAttribute('aria-label',search.placeholder);
+        const unit=options(bar,'표시 단위',{'':'전체 단위',...unitLabels});
+        const filter=options(bar,'잔액 확인 상태',{'':'전체 상태',known:'잔액 기록 있음',unknown:'잔액 미확인',manual:'직접 참여',threshold:'교환 기준 이상'});
+        const info=add(out,'div','','vmeta');info.setAttribute('role','status');
+        const list=add(out,'div','','vledger');
+        if(records.size){
+          const fold=add(out,'details');add(fold,'summary','기존 대시보드 추이와 미션');
+          const chart=catalog.daily_history_aggregate_unattributed,m=catalog.missions_separate_from_balances;
+          add(fold,'p','패널별 잔액과 분리한 원본 기록입니다. 추이에는 여러 단위가 섞여 있을 수 있습니다.');
+          for(const [label,rows] of [['기존 저장값',chart.ssalmeok_live_chart_7d_json],['초기값',chart.ssalmeok_html_default_chart]]){
+            add(fold,'strong',label);
+            add(fold,'p',rows.map(r=>r.day+' ('+r.val+')').join(' · '));
+          }
+          for(const [k,v] of Object.entries(m.live_keys))add(fold,'div',({'mission_lime_daily':'라임 일일 미션','mission_lime_welcome':'라임 환영 미션'})[k]+' · '+(v==='done'?'완료':v));
+          add(fold,'strong','초기 미션 목록');
+          for(const r of m.html_default_missions)add(fold,'div',r.title+' · '+r.reward);
+        }
+        function detail(fold,r,title){
+          add(fold,'strong',title+' · '+r.name);
+          add(fold,'div',[r.checked_at||'확인일 미상',r.current_balance==null?'미확인':r.current_balance.toLocaleString('ko-KR')+' '+r.original_unit,r.status_label].filter(Boolean).join(' · '));
+          const threshold=r.exchange_threshold_text||(r.exchange_threshold!=null?r.exchange_threshold.toLocaleString('ko-KR')+' '+r.exchange_threshold_unit:'');
+          if(threshold||r.payout_methods)add(fold,'div',[threshold&&'교환 기준 '+threshold,r.payout_methods].filter(Boolean).join(' · '));
+          if(r.note)add(fold,'p',r.note,'vmeta');
+        }
+        function render(){
+          const expanded=new Set(Array.from(list.querySelectorAll('details[open]'),d=>d.dataset.group));
+          const groups=new Map();
+          const entries=Object.values(data.surveys).sort((a,b)=>b.at-a.at);
+          let rejected=0;
+          function group(site,u){
+            const row=aliases.get(normalize(site)),item=row?.unit===u?row:null;
+            const name=item?.main.name||site;
+            const key=JSON.stringify([normalize(name),u]);
+            if(!groups.has(key))groups.set(key,{key,name,u,item,history:[]});
+            return groups.get(key);
+          }
+          for(const r of entries){
+            if(typeof r.site!=='string'||!normalize(r.site)||!Object.hasOwn(surveyUnits,r.unit)
+              ||!Number.isSafeInteger(r.balance)||r.balance<0||r.balance>100000000000
+              ||!Number.isSafeInteger(r.at)||r.at<=0||!Number.isFinite(new Date(r.at).getTime())){
+              rejected++;continue;
+            }
+            group(r.site,r.unit).history.push(r);
+          }
+          for(const {main,unit:u,live} of records.values()){
+            const g=group(main.name,u);
+            if(!live||live.current_balance==null)continue;
+            const balance=live.current_balance*(u==='USD_CENTS'?100:1);
+            if(!Number.isSafeInteger(balance))throw Error('원본 단위 확인 필요');
+            const stamp=live.checked_at;
+            const at=Date.parse(stamp.length===10?stamp+'T00:00:00+09:00':stamp.replace(' ','T')+':00+09:00');
+            g.history.push({balance,at,stamp});g.history.sort((a,b)=>b.at-a.at);
+          }
+          list.replaceChildren();stats.replaceChildren();
+          let shown=0,known=0,reached=0;
+          const needle=normalize(search.value);
+          for(const {key,name,u,item,history} of groups.values()){
+            const now=history[0],l=item?.live;
+            const conflict=r=>history.some(h=>h.at===r.at&&h.balance!==r.balance);
+            const ambiguous=now&&conflict(now),valid=now&&!ambiguous;
+            const t=l?.exchange_threshold;
+            const enough=valid&&t!=null&&surveyUnit(l.exchange_threshold_unit)===u&&now.balance>=t*(u==='USD_CENTS'?100:1);
+            if(valid)known++;
+            if(enough)reached++;
+            if((unit.value&&unit.value!==u)||![name,item?.main.panel_id,item?.initial?.name].some(a=>a&&normalize(a).includes(needle)))continue;
+            if(filter.value==='known'&&!valid||filter.value==='unknown'&&valid||filter.value==='manual'&&item?.main.status!=='manual'||filter.value==='threshold'&&!enough)continue;
+            shown++;
+            const prev=history.find(h=>h.at<now.at);
+            const row=add(list,'article'),top=add(row,'div','','survey-head');
+            add(top,'strong',name);
+            add(top,'strong',ambiguous?'잔액 확인 필요':!now?'미확인':surveyFmt(now.balance,u),'survey-balance');
+            let change=ambiguous?'같은 시각의 잔액이 다릅니다':!now?'초기 자료만 있음':!prev?'첫 기록':'직전 잔액 확인 필요';
+            if(valid&&prev&&!conflict(prev)){
+              const diff=now.balance-prev.balance;
+              change=diff===0?'직전과 동일':'직전 대비 '+(diff>0?'+':'−')+surveyFmt(Math.abs(diff),u);
+            }
+            add(row,'div',unitLabels[u]+' · '+change+(enough?' · 교환 기준 이상':''),'vmeta');
+            if(now)add(row,'small',now.stamp?'피클 기록 '+now.stamp:'최근 저장 '+when(now.at)+' · '+(people[now.by]||'작성자 미확인'));
+            if(t!=null)add(row,'small',' · 이관 시 교환 기준 '+t.toLocaleString('ko-KR')+' '+l.exchange_threshold_unit);
+            if(item?.main.status_label)add(row,'div',(l?'이관 당시 · ':'초기 자료 · ')+item.main.status_label,'vmeta');
+            const fold=add(row,'details');fold.dataset.group=key;fold.open=expanded.has(key);
+            add(fold,'summary',history.length?'잔액 이력 '+history.length+'건':'초기 자료 보기');
+            for(const h of history){
+              const line=add(fold,'div','','survey-head');
+              add(line,'small',h.stamp?h.stamp+' · 피클 원본':when(h.at)+' · '+(people[h.by]||'작성자 미확인'));
+              add(line,'span',surveyFmt(h.balance,u));
+            }
+            if(l)detail(fold,l,'이관 당시');
+            if(item?.initial)detail(fold,item.initial,'초기값 (잔액 제외)');
+          }
+          for(const [title,count] of [['전체',groups.size],['잔액 기록',known],['미확인',groups.size-known],['교환 기준 이상',reached]])add(add(stats,'div',title),'strong',count);
+          info.textContent=(records.size?'검색 결과 '+shown+'곳 · 이관 패널 '+records.size+'곳 · 직접 기록 '+entries.length+'건':'사이트·단위별 잔액 '+shown+'개 / 전체 '+groups.size+'개 · 저장 기록 '+entries.length+'건')
+            +(rejected?' · 단위나 값을 확인할 기록 '+rejected+'건 제외':'');
+          if(!shown)add(list,'p',!entries.length&&!records.size?'등록된 기록이 없습니다.':!groups.size?'표시 가능한 잔액이 없습니다.':'검색 결과가 없습니다.');
+        }
+        search.oninput=unit.onchange=filter.onchange=render;
+        return render;
+      }
+
       function other(){
         if(mode!=='social'||me||uid===muse){
           const d=add(panel,'details');add(d,'summary','＋ '+panes[mode]+' 기록 추가');
           const f=add(d,'form');
-          if(mode==='surveys'){
-            required(f,'설문 사이트','site','text',80);
-            options(f,'단위',{P:'포인트',USD_CENTS:'미국 센트'}).name='unit';
-            required(f,'잔액 (선택 단위의 정수)','balance','number');
-          }else if(mode==='social'){
+          const checkSurvey=mode==='surveys'?surveyForm(f):null;
+          if(mode==='social'){
             required(f,'계정','account','text',80);required(f,'시작일','from','date');required(f,'종료일','until','date');
             required(f,'조회 수','views','number');required(f,'반응 수','interactions','number');
-          }else{
+          }else if(mode==='finance'){
             options(f,'구분',{income:'수입',expense:'비용'}).name='type';
             required(f,'금액 (원)','krw','number').min=1;
             required(f,'내역','memo','text',120);
           }
           submit(f,'기록 저장',async record=>{
+            if(checkSurvey)checkSurvey(record);
             if(record.from>record.until)throw {userText:'기간을 확인하세요.'};
             for(const k of ['balance','views','interactions','krw'])if(k in record)record[k]=Number(record[k]);
             await dbSDK.set(dbSDK.push(dbPath(mode)),{...record,at:{'.sv':'timestamp'},by:uid});d.open=false;return '기록이 저장됐습니다.';
           });
         }
+        if(mode==='surveys')return surveyView();
         const list=add(panel,'div','','vledger');
         return ()=>{
           list.replaceChildren();
@@ -1109,7 +1262,7 @@ function totals(rows,workflow={}){
           if(mode==='finance'&&items.length)for(const [k,t]of [['income','수입'],['expense','비용']])add(list,'strong',`${t} ${fmt(items.reduce((s,v)=>s+(v.type===k?v.krw:0),0))}원  `);
           for(const r of items){
             const item=add(list,'article');
-            add(item,'strong',mode==='surveys'?`${r.site} · ${r.unit==='P'?fmt(r.balance)+' P':'$'+(r.balance/100).toFixed(2)}`:mode==='social'?`${r.account} · ${r.from} ~ ${r.until} · 조회 ${fmt(r.views)} · 반응 ${fmt(r.interactions)}`:`${r.type==='income'?'수입':'비용'} ${fmt(r.krw)}원 · ${r.memo}`);
+            add(item,'strong',mode==='social'?`${r.account} · ${r.from} ~ ${r.until} · 조회 ${fmt(r.views)} · 반응 ${fmt(r.interactions)}`:`${r.type==='income'?'수입':'비용'} ${fmt(r.krw)}원 · ${r.memo}`);
             add(item,'div',`${when(r.at)} · ${people[r.by]||''}`,'vmeta');
           }
         };
@@ -1217,6 +1370,18 @@ function totals(rows,workflow={}){
             if(!ok()||id!==seq)return;
             if(!match)return fail('이관 원본이 일치하지 않아 표시와 저장을 중지했습니다');
             data.verifiedKst=match;
+          }
+          if(mode==='surveys'&&(!verifiedData||k==='surveyCatalog')){
+            verifiedData=false;
+            const cat=data.surveyCatalog;
+            if(Object.keys(cat).length){
+              const bytes=new TextEncoder().encode(JSON.stringify(canon(cat)));
+              const hash=await crypto.subtle.digest('SHA-256',bytes);
+              if(!ok()||id!==seq)return;
+              if([...new Uint8Array(hash)].map(x=>x.toString(16).padStart(2,'0')).join('')!=='b0f785e4f4295970e6198073903dafa393ab5442c9294551fccba45f60963bdb')
+                return fail('설문 원본이 일치하지 않아 표시와 저장을 중지했습니다');
+            }
+            if(render){panel.replaceChildren();render=null}
           }
           verifiedData=true;
           if(!render){problem.textContent='';render=contest?board():other();}
