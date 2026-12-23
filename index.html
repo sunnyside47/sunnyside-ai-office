@@ -1026,7 +1026,8 @@ function totals(rows,workflow={}){
       // These hashes cover the initial manifest and all imported records, including their keys.
       const manifests=new Map([
         ['52ae10b6694ed7efee08ff3b6983154d36282b3dac89dd5cb713517be1da623d',data.baseline.sourceKst],
-        ['0164058a49ca0af7c7bdac83962cfda9ae6235ed5875c0b91473471cba63f940','2026-12-23 09:15']
+        ['0164058a49ca0af7c7bdac83962cfda9ae6235ed5875c0b91473471cba63f940','2026-12-23 09:15'],
+        ['1bffea71af64365bbb42e2119ddff3c7e67c56eb7b9e52c9a68a0373ad3549b3','2026-12-23 16:21']
       ]);
       return manifests.get(digest);
     }
