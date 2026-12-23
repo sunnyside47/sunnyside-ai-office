@@ -1022,7 +1022,13 @@ function totals(rows,workflow={}){
     async function verified(data){
       const payload=JSON.stringify(canon({baseline:data.baseline,contests:data.contests}));
       const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(payload));
-      return [...new Uint8Array(hash)].map(x=>x.toString(16).padStart(2,'0')).join('')==='52ae10b6694ed7efee08ff3b6983154d36282b3dac89dd5cb713517be1da623d';
+      const digest=[...new Uint8Array(hash)].map(x=>x.toString(16).padStart(2,'0')).join('');
+      // These hashes cover the initial manifest and all imported records, including their keys.
+      const manifests=new Map([
+        ['52ae10b6694ed7efee08ff3b6983154d36282b3dac89dd5cb713517be1da623d',data.baseline.sourceKst],
+        ['0164058a49ca0af7c7bdac83962cfda9ae6235ed5875c0b91473471cba63f940','2026-12-23 09:15']
+      ]);
+      return manifests.get(digest);
     }
     const box=add(root,'div'), tabs=add(box,'div','','vline'), net=add(box,'small'), host=add(box,'div');
     const tabButtons=Object.entries(panes).map(([k,title])=>[k,btn(tabs,title,()=>{if(k!==mode){mode=k;openPane()}})]);
@@ -1111,7 +1117,7 @@ function totals(rows,workflow={}){
 
       
       function board(){
-        add(panel,'small',` · ${data.baseline.sourceKst} 기준 원본 ${data.baseline.count}건 일치`);
+        const verifiedLabel=add(panel,'small');
         const stats=add(panel,'div','','vstats');
         const d=add(panel,'details');add(d,'summary','＋ 신규 후보 등록');
         add(d,'small','공개 공고만 등록하세요. 개인 링크와 인증 정보는 제외합니다.');
@@ -1176,6 +1182,8 @@ function totals(rows,workflow={}){
           });
         }
         function draw(){
+          const imported=Object.keys(data.contests).length,delta=imported-data.baseline.count;
+          verifiedLabel.textContent=` · ${data.verifiedKst} 기준 원본 ${imported}건 일치`;
           const all=rows(),summary=totals(all,data.workflow),term=normalize(q.value);
           stats.replaceChildren();list.replaceChildren();pager.replaceChildren();
           for(const [k,t] of Object.entries({total:'전체',applied:'응모 완료',wait:'발표 대기',hold:'보류',miss:'미당첨',won:'당첨'})){
@@ -1184,7 +1192,7 @@ function totals(rows,workflow={}){
           const matches=Object.entries(all).filter(([id,r])=>(!status.value||stateOf(id,r)===status.value)&&normalize([r.title,r.org,r.id,r.edition].join(' ')).includes(term))
             .sort(([,a],[,b])=>(b.at||0)-(a.at||0)||Number(b.source==='board_extra_items')-Number(a.source==='board_extra_items')||(b.ordinal||0)-(a.ordinal||0));
           const pages=Math.max(1,Math.ceil(matches.length/10));page=Math.min(page,pages-1);
-          count.textContent=`검색 결과 ${matches.length}건 · 최초 이관 ${data.baseline.count}건 · 직접 등록 ${Object.keys(data.candidates).length}건`;
+          count.textContent=`검색 결과 ${matches.length}건 · 최초 이관 ${data.baseline.count}건${delta?` · 추가 이관 ${delta}건`:""} · 직접 등록 ${Object.keys(data.candidates).length}건`;
           for(const [id,r] of matches.slice(page*10,page*10+10))detail(id,r,stateOf(id,r));
           if(pages>1){
             const move=delta=>{page+=delta;draw();bar.scrollIntoView({block:'nearest'})};
@@ -1207,6 +1215,7 @@ function totals(rows,workflow={}){
             const match=await verified(data);
             if(!ok()||id!==seq)return;
             if(!match)return fail('이관 원본이 일치하지 않아 표시와 저장을 중지했습니다');
+            data.verifiedKst=match;
           }
           verifiedData=true;
           if(!render){problem.textContent='';render=contest?board():other();}
