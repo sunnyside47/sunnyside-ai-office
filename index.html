@@ -180,6 +180,58 @@ details.task-times>small:nth-of-type(4){border-top:1px solid #cadad3;padding-top
 #officeV2 .survey-view details .survey-head{border-top:1px solid #dfe6de;margin-top:6px;padding-top:6px}
 #officeV2 .survey-view .vstats{grid-template-columns:repeat(4,minmax(0,1fr))}
 @media(max-width:580px){#officeV2 .survey-view .vstats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.sns{--ink:#143c35;--mut:#546e69;--edge:#dce5dd;--green:#116a55;--gold:#ffcf65;color:var(--ink);font:15px/1.55 system-ui,'Noto Sans CJK KR',sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-.25px;word-break:keep-all;overflow-wrap:anywhere;container-type:inline-size;margin:12px 0}
+.sns *{box-sizing:border-box}
+.sns .snbar,.sns .sncontrols,.sns .snrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.sns .snbar,.sns .snrow{justify-content:space-between}
+.sns .snbar{margin:12px 0 16px}
+.sns .snrow{gap:4px 12px}
+.sns .sncap{font-size:12px;color:var(--mut);font-weight:700;letter-spacing:.25px}
+.sns h2,.sns h3,.sns p{margin:0;letter-spacing:-.55px}
+.sns h2{font-size:clamp(22px,3cqw,31px);line-height:1.3}
+.sns h3{font-size:18px}
+.sns p{font-size:14px;line-height:1.65}
+.sns select,.sns button{font:inherit;font-size:14px;color:var(--ink);background:#fff;border:1px solid var(--edge);padding:8px 12px;width:auto;max-width:100%;border-radius:10px;cursor:pointer;margin:0}
+.sns button:hover,.sns select:hover{border-color:#69998c}
+.sns button[aria-pressed=true]{background:var(--ink);color:white;border-color:var(--ink)}
+.sns .sngrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.sns .snbox,.sns .snstat{background:#fff;border:1px solid var(--edge);border-radius:16px;padding:18px;min-width:0}
+.sns .snbox{margin:12px 0}
+.sns .snstat{display:grid;align-content:start;gap:3px}
+.sns .snstat>b{font-size:clamp(22px,3cqw,32px);line-height:1.25;letter-spacing:-1px}
+.sns .snstat:first-child{color:white;background:var(--ink);border-color:var(--ink)}
+.sns .snstat:first-child .sncap{color:#c9e2d7}
+.sns .snstat:first-child>b{color:var(--gold)}
+.sns .snstat span{font-size:13px}
+.sns .snchart{width:100%;height:190px;display:block;overflow:visible}
+.sns .snlead{margin:15px 0 5px;display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 14px}
+.sns .snlead b{font-size:30px;letter-spacing:-1px}
+.sns .snmut{color:var(--mut);font-size:13px}
+.sns .snfoot{border-top:1px solid var(--edge);padding-top:12px;margin-top:12px}
+.sns .snnote{background:#f0f5ee;border-radius:12px;padding:13px 16px;margin:12px 0 0}
+.sns .snwarn{background:#fff6dd;color:#784719;padding:12px 16px;border-radius:12px;margin:10px 0 0;font-size:13px}
+.sns .sntable{overflow:auto;max-height:390px;margin:12px 0;-webkit-overflow-scrolling:touch}
+.sns table{border-collapse:separate;border-spacing:0;width:100%;font-size:14px;white-space:nowrap}
+.sns td,.sns th{text-align:right;padding:10px 12px;border-bottom:1px solid #edf0ed}
+.sns th{background:#f2f6f3;font-weight:600;font-size:13px;position:sticky;top:0;z-index:1}
+.sns td:first-child,.sns th:first-child{text-align:left;border-radius:7px 0 0 7px}
+.sns a{color:#126452;text-underline-offset:3px}
+.sns details{border:0;background:none;box-shadow:none;padding:0;margin:12px 0 0}
+.sns summary{cursor:pointer;font-weight:650;padding:4px 0;font-size:14px}
+.sns .snsteps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.sns .snsteps b{display:block;margin-bottom:4px}
+.sns .snlegend{display:inline-block;width:20px;border-top:3px solid #12725b;margin-right:5px;vertical-align:middle}
+.sns .snlegend.prior{border-top:2px dashed #899a9a;margin-left:14px}
+.sns .snhover{font-size:13px;color:var(--mut);min-height:21px}
+@container(max-width:680px){.sns .sngrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.sns .snsteps{grid-template-columns:1fr;gap:0}.sns .snstat,.sns .snbox{padding:13px}.sns .snstat span{font-size:12px}.sns .snbar{gap:10px}.sns .snbar select{width:100%}.sns td,.sns th{padding:9px 8px;font-size:13px}.sns .snchart{height:158px}.sns .snlead b{font-size:25px}.sns .sncontrols{gap:5px}.sns button{font-size:13px;padding:8px 10px}}
+
+.sns.snhistory{display:flex;flex-wrap:wrap;align-items:center;gap:7px 14px;border-bottom:1px solid #d5ded5;padding-bottom:12px;font-size:13px;color:#506960}
+.snhistory label{display:flex;gap:8px;align-items:center;font-weight:700}
+.snhistory select{max-width:100%;font-variant-numeric:tabular-nums}
+.sns .snbar select{min-width:0}
+.sns .snrow select{display:inline-block}
+.sns .snstat span{line-height:1.5}
 </style>
 <header><span class="logo">☀</span><strong>Sunnyside AI Office</strong><nav><small id="identity"></small><button id="logout" hidden>로그아웃</button></nav></header>
 <main>
@@ -1047,7 +1099,7 @@ function totals(rows,workflow={}){
       if(!current()||!root.open)return;
       const local=epoch,ok=()=>current()&&local===epoch;
       for(const [k,b] of tabButtons)b.setAttribute('aria-pressed',String(k===mode));
-      const contest=mode==='contests', paths=contest?['baseline','contests','candidates','workflow']:mode==='surveys'?['surveys','surveyCatalog']:[mode];
+      const contest=mode==='contests', paths=contest?['baseline','contests','candidates','workflow']:mode==='surveys'?['surveys','surveyCatalog']:mode==='social'?['social','socialInsights']:[mode];
       let online=false,verifiedData=false,render=null,locked=false,seq=0;
       const data=Object.create(null);
       const problem=add(host,'div','','vnotice'),panel=add(host,'div');
@@ -1086,7 +1138,259 @@ function totals(rows,workflow={}){
         if(type==='text')n.pattern='.*\\S.*';
         return n;
       }
-            const surveyUnits={P:'포인트',USD_CENTS:'미국 센트',CASH:'캐시',KRW:'원'};
+      function snsDate(day,offset){
+ return new Date(Date.parse(day+'T00:00:00Z')+86400000*offset).toISOString().slice(0,10)
+}
+function snsDecode(v){
+ if(v==='NA')return null
+ if(!v||typeof v!=='object')return v
+ return Object.fromEntries(Object.entries(v).map(([k,x])=>[k,snsDecode(x)]))
+}
+async function snsVerify(key,row){
+ const {at,by,digest,...body}=row
+ const canonical=o=>o&&typeof o==='object'?Object.fromEntries(Object.keys(o).sort().map(k=>[k,canonical(o[k])])):o
+ const bytes=new TextEncoder().encode(JSON.stringify(canonical(body)))
+ const hash=await crypto.subtle.digest('SHA-256',bytes)
+ const hex=Array.from(new Uint8Array(hash),x=>x.toString(16).padStart(2,'0')).join('')
+ const profiles=Object.values(row.accounts)
+ if(hex!==digest||key!==row.end||row.version!==1||snsDate(row.start,89)!==key||profiles.length!==6)throw Error('기간 또는 원본 불일치')
+ for(const [k,count] of [['posts',row.postCount],['records',row.recordCount]]){
+  if(count!==profiles.reduce((s,x)=>s+Object.keys(x[k]||{}).length,0))throw Error('건수 불일치')
+ }
+ for(const a of profiles){
+  if(a.platform==='instagram'||a.metrics.Views.value||a.daily?.Views){
+   for(let i=0;i<90;i++)if(!Number.isSafeInteger(a.daily?.Views?.[snsDate(row.start,i)]))throw Error('일별 조회 누락')
+  }
+ }
+ return body
+}
+function snsTimeline(root,batches,settings={}){
+ root.replaceChildren()
+ const keys=Object.keys(batches).sort().reverse()
+ if(!keys.length){root.textContent='아직 수집된 SNS 분석 자료가 없습니다.';return}
+ const bar=document.createElement('div');bar.className='sns snhistory'
+ const label=document.createElement('label');label.textContent='조회 종료일'
+ const select=document.createElement('select');select.setAttribute('aria-label','조회 종료일')
+ label.append(select);bar.append(label)
+ keys.forEach((k,i)=>select.add(new Option(k+(i?'':' · 최신'),k)))
+ select.value=keys.includes(settings.date)?settings.date:keys[0]
+ if(select.value===keys[0])settings.date=null
+ const note=document.createElement('span');note.textContent='저장된 기간 '+keys.length+'개 · 중복 날짜는 가장 최근 수집값 적용'
+ bar.append(note)
+ const target=document.createElement('div');root.append(bar,target)
+ function draw(){
+  target.replaceChildren()
+  const key=select.value,window=batches[key],dates=keys.filter(k=>k<=key).reverse()
+  const accounts=Object.keys(window.accounts).sort().map(id=>{
+   const item=snsDecode(window.accounts[id])
+   const past={},history={},archive={},points=[]
+   for(const end of dates){
+    const r=snsDecode(batches[end].accounts[id])
+    Object.assign(past,r.posts||{});Object.assign(history,r.records||{})
+    Object.assign(archive,r.daily?.Views||{})
+    points.push({end,followers:r.followers,views:r.metrics.Views.value})
+   }
+   const series={}
+   for(const [name,values] of Object.entries(item.daily||{})){
+    series[name]=Array.from({length:90},(_,i)=>values[snsDate(window.start,i)]??null)
+   }
+   const posts=Object.values(item.posts||{}).map(p=>({...p,stats:{...p.listed,...p.detail},full:!!p.detail}))
+   return {...item,series,posts,points,uniquePosts:Object.keys(past).length,uniqueDates:Object.keys(archive).length,
+    records:Object.values(history).sort((a,b)=>a.period_end.localeCompare(b.period_end))}
+  })
+  socialDashboard(target,accounts,window,settings)
+ }
+ select.onchange=()=>{settings.date=select.value===keys[0]?null:select.value;draw()}
+ draw()
+}
+
+function socialDashboard(root,accounts,batch,settings){
+ const el=(p,t,s='',cls='')=>{let n=document.createElement(t);if(cls)n.className=cls;if(s instanceof Node)n.append(s);else n.textContent=s;p.append(n);return n};
+ function select(p,label,opts,active,fn){
+  const s=el(p,'select');s.setAttribute('aria-label',label);
+  for(const [k,v] of Object.entries(opts))el(s,'option',v).value=k;
+  s.value=active;s.onchange=()=>fn(s.value);return s;
+ }
+ function table(p,headers,rows){
+  const scroll=el(p,'div','','sntable');scroll.tabIndex=0;
+  const t=el(scroll,'table'),h=el(el(t,'thead'),'tr'),body=el(t,'tbody');
+  headers.forEach(v=>el(h,'th',v).scope='col');
+  for(let r of rows){let tr=el(body,'tr');r.forEach(v=>el(tr,'td',v))}
+ }
+ const fmt=v=>v==null?'—':v.toLocaleString('ko-KR'),signed=v=>v==null?'—':(v>0?'+':'')+fmt(v);
+ const pct=x=>(x>0?'+':'')+x.toFixed(1)+'%',change=(a,b)=>a==null||b==null||b<=0?'':pct(100*(a-b)/b);
+ const sum=v=>v.length&&v.every(Number.isFinite)?v.reduce((a,b)=>a+b,0):null;
+ const date=i=>snsDate(batch.start,i).slice(5).replace('-','/');
+ const partial=batch.end===batch.collected,finish=partial?88:89,limit=finish+1;
+ const range=(n,end=finish)=>date(end-n+1)+' – '+date(end);
+ const types={post:'게시물',reel:'릴스',story:'스토리'};
+ const labels={Views:'조회',Viewers:'조회한 사람','Content interactions':'상호작용','Profile Visits':'프로필 방문','Net followers':'팔로워 순증',Likes:'좋아요',Comments:'댓글',Saves:'저장',Shares:'공유',Replies:'답글',Reposts:'재게시',Followers:'팔로워'};
+ const box=p=>el(p,'div','','snbox'),muted=(p,t)=>el(p,'div',t,'snmut');
+ const details=(p,t)=>{let d=el(p,'details');el(d,'summary',t);return d};
+ const platform=a=>a.platform==='instagram'?'Instagram':'Threads';
+ const name=a=>platform(a)+'  ·  @'+a.account;
+ let idx=settings.idx??0,n=settings.days??7,metric=settings.metric??'Views';
+ const shell=el(root,'div','','sns'),top=el(shell,'div','','snbar'),title=el(top,'div');
+ el(title,'div','SUNNYSIDE   /   SOCIAL     •     '+batch.collected,'sncap');
+ el(title,'h2','SNS 성과 분석');
+ select(top,'계정 선택',accounts.map(name),idx,v=>{settings.idx=idx=+v;settings.metric=metric='Views';render()});
+ const area=el(shell,'div');
+ function render(){
+  area.replaceChildren();
+  const a=accounts[idx],ig=a.platform==='instagram',m=a.metrics,posts=a.posts,series=a.series;
+  const value=k=>m[k]?.value,net=ig?'Net followers':'net_followers (official name not provided)';
+  const cap=el(area,'div','','snrow');
+  el(cap,'b','@'+a.account+'  ·  '+platform(a));muted(cap,batch.start+' – '+batch.end+'  ·  90일 계정 집계');
+  const grid=el(area,'div','','sngrid');grid.style.marginTop='10px';
+  function stat(title,v,hint){const cell=el(grid,'div','','snstat');el(cell,'div',title,'sncap');el(cell,'b',v);el(cell,'span',hint)}
+  function prev(k){const z=m[k];if(!z)return '비교값 없음';
+   const delta=ig?change(z.value,z.previous_period_value):z.pct_change_vs_previous!=null&&z.pct_change_vs_previous!==0?pct(z.pct_change_vs_previous):'';
+   return delta?'직전 기간 대비 '+delta:'비교 기준 없음'}
+  stat('조회',fmt(value('Views')),prev('Views'));
+  stat('팔로워 · 수집 시점',fmt(a.followers),value(net)==null?'순증 미제공':'기간 순증 '+signed(value(net))+'명');
+  for(const k of (ig?['Content interactions','Profile Visits']:['Likes','Replies']))stat(labels[k],fmt(value(k)),prev(k));
+  const meta=el(area,'div','','snbar');
+  muted(meta,ig?'조회한 사람 '+fmt(value('Viewers'))+'명   ·   저장 '+fmt(value('Saves'))+'   ·   공유 '+fmt(value('Shares')):'비팔로워 조회 '+fmt(m.Views.non_follower)+'   ·   재게시 '+fmt(value('Reposts')));
+  muted(meta,'팔로잉 '+fmt(a.following)+'   ·   전체 게시물 '+fmt(a.post_count));
+  const hist=details(area,'누적 이력 · 조회 기록 '+a.uniqueDates+'일 · 콘텐츠 '+a.uniquePosts+'건');
+  table(hist,['종료일','팔로워','90일 조회'],[...a.points].reverse().map(r=>[r.end,fmt(r.followers),fmt(r.views)]));
+  muted(hist,'같은 콘텐츠는 한 번만 세고, 겹치는 기간의 계정 조회 수는 더하지 않습니다. 아래 지표는 선택한 종료일 기준입니다.');
+  const trend=box(area),head=el(trend,'div','','snrow');
+  el(head,'h3','성장 추이');
+  if(series.Views){
+   if(!series[metric]||!series[metric].every(Number.isFinite))metric=settings.metric='Views';
+   const controls=el(head,'div','','sncontrols');
+   select(controls,'성장 지표',Object.fromEntries(Object.keys(series).filter(k=>labels[k]&&k!=='Viewers'&&k!=='Followers'&&series[k].every(Number.isFinite)).map(k=>[k,labels[k]])),metric,k=>{settings.metric=metric=k;draw()});
+   const toggles=[7,28,90].map(days=>{let b=el(controls,'button',days+'일');b.type='button';b.onclick=()=>{settings.days=n=days;draw()};return [days,b]});
+   const canvas=el(trend,'div');
+   function draw(){
+    for(const [days,b] of toggles)b.setAttribute('aria-pressed',days===n);
+    canvas.replaceChildren();
+    const full=n===90,v=series[metric],curr=full?v:v.slice(limit-n,limit),past=full?[]:v.slice(limit-2*n,limit-n);
+    const cur=sum(curr),before=sum(past),delta=metric==='Net followers'||before===0?signed(cur-before):change(cur,before);
+    const line=el(canvas,'div','','snlead');
+    el(line,'b',fmt(cur));el(line,'span',labels[metric]+(full?' 일별 합계':'  ·  직전 '+n+'일 대비 '+delta));
+    const legend=el(canvas,'div','','snmut');
+    el(legend,'i','','snlegend');legend.append(full?range(n,89):range(n));
+    if(!full){el(legend,'i','','snlegend prior');legend.append(range(n,finish-n)+'  ('+fmt(before)+')')}
+    plot(canvas,curr,past,full?89:finish,labels[metric]);
+    muted(canvas,(ig?'Instagram 미국 태평양 날짜':'Threads 한국 날짜')+' 기준. '+(full?(partial?'마지막 날은 수집 시점까지의 값입니다.':'90일 일별 합계입니다.'):(partial?'수집일 '+date(89)+'을 제외한 ':'')+'연속 '+n+'일씩 비교합니다.'));
+    if(full&&value(metric)!=null&&cur!==value(metric))el(canvas,'div','계정 집계 '+fmt(value(metric))+' · 일별 합계 '+fmt(cur)+' · 차이 '+signed(value(metric)-cur)+'. 원인은 확인되지 않았습니다.','snwarn');
+    if(!full&&ig){
+     let rows=['Views','Content interactions','Profile Visits','Net followers'].map(k=>{
+      const seq=series[k]||[],x=sum(seq.slice(limit-n,limit)),y=sum(seq.slice(limit-2*n,limit-n));
+      return [labels[k],fmt(x),fmt(y),x==null||y==null?'—':signed(x-y)]});
+     table(canvas,['일별 합산','최근 '+n+'일','직전 '+n+'일','차이'],rows)
+    }
+   }
+   draw();
+  }else muted(trend,'계정 집계는 제공됐지만 일별 추이가 없습니다.');
+  const reports=a.records.filter(r=>r.metrics.Views_previous_7d!=null);
+  if(reports.length){
+   const r=reports.at(-1),w=r.metrics,from=(Date.parse(r.period_start)-Date.parse(batch.start))/86400000;
+   const d=details(trend,'뮤즈 주간 보고서 대조  ·  '+r.period_start.slice(5).replace('-','/')+' – '+r.period_end.slice(5).replace('-','/'));
+   table(d,['지표','주간 보고','일별 합계','직전 주 보고'],['Views','Viewers','Content interactions','Net followers'].map(k=>[labels[k],fmt(w[k]),k==='Viewers'?'합산 불가':from<0||from+7>90?'기간 외':fmt(sum((series[k]||[]).slice(from,from+7))),fmt(w[k+'_previous_7d'])]));
+   muted(d,'조회한 사람은 기간 안에서 중복을 제거하므로 일별 인원을 더하지 않습니다. 가장 최근에 수집한 기존 주간 보고와 대조합니다.');
+  }
+  strategy(area,idx);
+  content(area,a);
+  const check=box(area);el(check,'h3','집계 기준과 확인 사항');
+  muted(check,'뮤즈 수집 '+batch.collected+' KST  ·  계정 '+accounts.length+'개  ·  이번 콘텐츠 '+batch.postCount+'건  ·  이번 기존 기록 '+batch.recordCount+'건');
+  const gaps=[];
+  for(const k of ['Views','Content interactions']){
+   if(series[k]&&sum(series[k])!=null&&sum(series[k])!==value(k))gaps.push('90일 '+labels[k]+'의 계정 집계는 '+fmt(value(k))+'건, 일별 합계는 '+fmt(sum(series[k]))+'건입니다.');
+  }
+  if(ig&&posts.length){
+   for(const [f,key,label] of [['post','Number of Posts','게시물'],['story','Number of Stories','스토리']]){
+    const count=posts.filter(p=>p.format===f).length;
+    if(value(key)!=null&&value(key)!==count)gaps.push(label+' 계정 집계 '+fmt(value(key))+'건, 수집 목록 '+count+'건입니다.');
+   }
+   const cleanup=a.records.filter(r=>r.metrics.Following_after_cleanup!=null).at(-1)
+   if(cleanup&&cleanup.metrics.Following_after_cleanup!==a.following)gaps.push('팔로잉은 '+cleanup.period_end+' 정리 후 '+fmt(cleanup.metrics.Following_after_cleanup)+'명, 수집 시점 '+fmt(a.following)+'명입니다.');
+  }
+  if(!ig)gaps.push('팔로워는 프로필 '+(a.followers==null?'미제공':fmt(a.followers)+'명')+', 계정 목록 '+fmt(a.followers_in_accounts_list)+'명입니다. 상단에는 프로필 값을 표시합니다.');
+  if(gaps.length)el(check,'div',gaps.join(' '),'snwarn');
+  if(a.records.length){
+   const hist=details(check,'기존 기록 '+a.records.length+'건');
+   table(hist,['기록 기간','팔로워','조회','조회한 사람','상호작용'],a.records.map(r=>[r.period_start+' ~ '+r.period_end,...['Followers','Views','Viewers','Content interactions'].map(k=>fmt(r.metrics[k]))]));
+  }
+  const all=details(check,'6개 계정 현황 비교');
+  table(all,['계정','팔로워','90일 조회','수집 콘텐츠'],accounts.map(x=>[name(x),fmt(x.followers),fmt(x.metrics.Views.value),x.posts.length]));
+  muted(check,'— 표시는 값이 없다는 뜻입니다. 계정 집계와 일별 합계에 차이가 있는 경우 원본 값을 각각 유지했습니다. Instagram은 직전 기간의 제공값, Threads는 원본 증감률을 사용합니다.');
+ }
+ function plot(p,v,b,end,label){
+  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');p.append(svg);
+  svg.setAttribute('class','snchart');svg.setAttribute('role','img');svg.setAttribute('aria-label',label+' 일별 추이. 날짜별 수치는 아래 상세 표에 있습니다.');
+  const hi=Math.max(1,...v,...b),lo=Math.min(0,...v,...b),x=i=>15+70*i/(v.length-1),y=t=>88-77*(t-lo)/(hi-lo);
+  const node=(kind,attrs)=>{let e=document.createElementNS(svg.namespaceURI,kind);svg.append(e);for(const [k,value] of Object.entries(attrs))e.setAttribute(k,value);return e};
+  for(const t of new Set([hi,Math.round((hi+lo)/2),0,lo])){
+   node('line',{x1:'15%',x2:'85%',y1:y(t)+'%',y2:y(t)+'%',stroke:t?'#e7eeea':'#cadad0'});
+   node('text',{x:'13%',y:y(t)+'%','font-size':11,'text-anchor':'end',fill:'#547268',dy:4}).textContent=fmt(t)
+  }
+  const last=end-v.length+1;
+  for(const i of [0,Math.floor((v.length-1)/2),v.length-1])node('text',{x:x(i)+'%',y:'99%','font-size':11,'text-anchor':'middle',fill:'#547268'}).textContent=date(last+i);
+  function path(data,past){
+   if(!data.length)return;
+   const layer=node('svg',{x:'15%',width:'70%',height:'100%',viewBox:'0 0 100 100',preserveAspectRatio:'none',overflow:'visible'});
+   const l=node('polyline',{points:data.map((t,i)=>[i*100/(data.length-1),y(t)].join(',')).join(' '),stroke:past?'#899a9a':'#12725b','stroke-width':past?2:2.7,'stroke-dasharray':past?'5 5':'none',fill:'none','vector-effect':'non-scaling-stroke','stroke-linejoin':'round'});layer.append(l)
+  }
+  path(b,true);path(v,false);
+  const dot=node('circle',{r:4.5,fill:'#ffcc58',stroke:'#174e3e','stroke-width':2});
+  const read=el(p,'div','','snhover');
+  function focus(i){dot.setAttribute('cx',x(i)+'%');dot.setAttribute('cy',y(v[i])+'%');read.textContent=date(last+i)+'  '+label+' '+fmt(v[i])+(b.length?'   /   '+date(last+i-v.length)+'  '+fmt(b[i]):'')}
+  focus(v.indexOf(Math.max(...v)));
+  svg.onpointermove=e=>{const r=svg.getBoundingClientRect();focus(Math.min(v.length-1,Math.max(0,Math.round(((e.clientX-r.left)/r.width-.15)/.7*(v.length-1)))))};
+  const detail=details(p,'날짜별 수치 보기');
+  table(detail,b.length?['날짜',label,'비교일','직전 기간']:['날짜',label],v.map((t,i)=>[date(last+i),fmt(t),...(b.length?[date(last+i-v.length),fmt(b[i])]:[])]).reverse());
+ }
+ function strategy(area,i){
+  const a=accounts[i],v=a.series.Views;
+  if(!v)return;
+  const w=(k,d=0)=>sum((a.series[k]||[]).slice(limit-7-d,limit-d));
+  const now=w('Views'),before=w('Views',7),delta=change(now,before);
+  const msg=range(7)+' 조회 '+fmt(now)+'회, 직전 주 '+fmt(before)+'회'+(delta?' ('+delta+')':'')+'.';
+  const steps=[['일주일간의 변화',msg+(a.platform==='instagram'?' 프로필 방문 '+fmt(w('Profile Visits'))+'회, 팔로워 순증 '+signed(w('Net followers'))+'.':'')]];
+  if(a.platform==='threads'){
+   const total=a.metrics.Views;
+   if(total.value&&total.non_follower!=null)steps.push(['비팔로워 조회 비중 '+(100*total.non_follower/total.value).toFixed(1)+'%','같은 기간의 답글 수와 재게시 수를 함께 비교해 보세요.']);
+  }else if(now!==null&&before>0&&now>before&&w('Profile Visits')!=null&&w('Profile Visits',7)!=null&&w('Profile Visits')<w('Profile Visits',7)){
+   steps.push(['조회 증가와 프로필 방문 감소','프로필 방문은 '+fmt(w('Profile Visits',7))+'회에서 '+fmt(w('Profile Visits'))+'회로 줄었습니다. 다음 게시물에서 연관 콘텐츠를 소개한 뒤 같은 기간의 방문 수를 비교해 보세요.']);
+  }else if(now===0)steps.push(['조회 기록 확인','계정 게시 상태와 수집 범위를 먼저 확인하세요.']);
+  else if(i===1)steps.push(['다음 실험 · 첫 순간 기록','비슷한 길이의 릴스 두 편을 일주일 간격으로 올리고 게시 7일차 조회와 공유를 비교해 보세요.']);
+  else steps.push(['다음 실험 · 330 프로젝트','한 주의 훈련을 짧은 영상으로 소개하고 게시 후 7일간 프로필 방문과 팔로워 순증을 비교해 보세요.']);
+  const card=box(area);el(card,'h3','운영 전략');const row=el(card,'div','','snsteps');
+  for(const [k,t] of steps){const c=el(row,'div','','snnote');el(c,'b',k);el(c,'p',t)}
+ }
+ function content(area,a){
+  const ig=a.platform==='instagram',p=box(area),header=el(p,'div','','snrow'),posts=a.posts;
+  el(header,'h3','콘텐츠 성과  ·  '+posts.length+'건');
+  if(!posts.length){muted(p,'이번 수집본에 포함된 콘텐츠가 없습니다. 이전 종료일을 선택하면 과거 수집본을 확인할 수 있습니다.');return}
+  const controls=el(header,'div','','sncontrols');
+  const opts=Object.fromEntries(Object.entries(types).filter(([t])=>posts.some(x=>x.format===t)));
+  const f=select(controls,'콘텐츠 유형',{'all':'전체 유형',...opts},'all',renderList);
+  const sort=select(controls,'콘텐츠 정렬',{...(ig?{Views:'조회순',Shares:'공유순'}:{}),Likes:'좋아요순',date:'최신순'},ig?'Views':'Likes',renderList);
+  const med=values=>{let s=values.filter(Number.isFinite).sort((x,y)=>x-y),i=Math.floor(s.length/2);return !s.length?null:s.length%2?s[i]:(s[i-1]+s[i])/2};
+  if(ig)table(p,['유형','수집','조회 중앙값','좋아요 중앙값','공유 중앙값'],Object.entries(opts).map(([k,t])=>{const items=posts.filter(x=>x.format===k);return [t,items.length,...['Views','Likes','Shares'].map(s=>fmt(med(items.map(r=>r.stats[s]))))]}));
+  muted(p,ig?'게시일은 한국 시간입니다. 조회는 수집 시점까지의 누적값으로, 계정의 90일 조회와 집계 범위가 다릅니다. 상세 지표는 '+posts.filter(r=>r.full).length+'건에만 있습니다.':'게시 시각은 원문 기준입니다. 게시물별 조회 수가 없어 좋아요와 재게시 중심으로 표시합니다.');
+  const out=el(p,'div');
+  function renderList(){
+   out.replaceChildren();
+   const items=posts.filter(x=>f.value==='all'||x.format===f.value);
+   items.sort((a,b)=>sort.value==='date'?b.published_at.localeCompare(a.published_at):(b.stats[sort.value]??-1)-(a.stats[sort.value]??-1));
+   const fields=ig?['Views','Likes','Comments','Shares','Saves','Replies']:['Likes','Reposts','Quotes'];
+   table(out,['게시일 · '+items.length+'건','유형',...fields.map(k=>labels[k]||'인용')],items.map(r=>{
+    let stamp=ig?new Date(Date.parse(r.published_at)+9*3600000).toISOString().slice(5,16).replace('T',' '):r.published_at.slice(5,16);
+    if(r.permalink&&/^https:\/\/www\.(instagram|threads)\.com\//.test(r.permalink)){
+     const link=document.createElement('a');link.textContent=stamp+' ↗';link.href=r.permalink;link.rel='noopener noreferrer';link.target='_blank';stamp=link
+    }
+    return [stamp,types[r.format],...fields.map(k=>fmt(r.stats[k]))]
+   }))
+  }
+  renderList()
+ }
+ render()
+}
+      const surveyUnits={P:'포인트',USD_CENTS:'미국 센트',CASH:'캐시',KRW:'원'};
       const surveyUnit=u=>({P:'P',USD:'USD_CENTS','$':'USD_CENTS','캐시':'CASH','원':'KRW',KRW:'KRW'})[u];
       const unitLabels={...surveyUnits,USD_CENTS:'미국 달러'};
       const surveyFmt=(v,u)=>u==='USD_CENTS'?'$'+(v/100).toFixed(2):v.toLocaleString('ko-KR')+' '+({P:'P',CASH:'캐시',KRW:'원'})[u];
@@ -1253,9 +1557,15 @@ function totals(rows,workflow={}){
           });
         }
         if(mode==='surveys')return surveyView();
+        const mount=mode==='social'?add(panel,'div'):null;
+        const settings={};let displayed;
+        if(mount)add(panel,'h3','직접 입력한 SNS 기록');
         const list=add(panel,'div','','vledger');
         return ()=>{
           list.replaceChildren();
+          if(mount&&displayed!==data.snsReady){
+            snsTimeline(mount,data.snsReady,settings);displayed=data.snsReady;
+          }
           const items=Object.values(data[mode]).sort((a,b)=>b.at-a.at);
           if(!items.length)add(list,'p','등록된 기록이 없습니다.');
           const fmt=v=>v.toLocaleString('ko-KR');
@@ -1359,7 +1669,7 @@ function totals(rows,workflow={}){
       }
 
 
-      for(const k of paths)watch(dbPath(k),async val=>{
+      for(const k of paths)watch(k==='socialInsights'&&dbSDK.query?dbSDK.query(dbPath(k),dbSDK.orderByKey(),dbSDK.limitToLast(53)):dbPath(k),async val=>{
         data[k]=val||{};
         if(!paths.every(key=>key in data))return;
         const id=++seq;
@@ -1383,10 +1693,21 @@ function totals(rows,workflow={}){
             }
             if(render){panel.replaceChildren();render=null}
           }
+          if(mode==='social'&&(!verifiedData||k==='socialInsights')){
+            verifiedData=false;
+            const good={},bad=[];
+            for(const [period,row] of Object.entries(data.socialInsights)){
+              try{good[period]=await snsVerify(period,row)}catch{bad.push(period)}
+              if(!ok()||id!==seq)return;
+            }
+            data.snsReady=good;
+            data.snsNotice=bad.length?'검증에서 제외된 수집본 '+bad.length+'건 · 확인된 자료만 표시합니다.':'';
+          }
           verifiedData=true;
           if(!render){problem.textContent='';render=contest?board():other();}
           render();
-        }catch{fail('자료를 확인할 수 없습니다')}
+          if(mode==='social')problem.textContent=data.snsNotice;
+        }catch{if(ok()&&id===seq)fail('자료를 확인할 수 없습니다')}
       });
     }
     const gate=uid===muse?'automation/'+uid+'/access':'baseline/count';
