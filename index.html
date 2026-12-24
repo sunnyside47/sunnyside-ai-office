@@ -1138,7 +1138,203 @@ function totals(rows,workflow={}){
         if(type==='text')n.pattern='.*\\S.*';
         return n;
       }
-      function snsDate(day,offset){
+      // Only authenticated Muse can select exports. Project known fields; never store raw files.
+async function museSnapshot(raw,roster){
+ const require=(ok,reason)=>{if(!ok)throw {reason}}
+ const date=s=>{
+  require(typeof s==='string'&&/^20\d\d-\d\d-\d\d$/.test(s)&&Number.isFinite(Date.parse(s))&&snsDate(s,0)===s,'날짜 형식 확인')
+  return s
+ }
+ const kst=ms=>new Date(ms+32400000).toISOString().slice(0,10)
+ const stamp=t=>{
+  require(typeof t==='string'&&/(Z|[+-]\d\d:\d\d)$/.test(t)&&Number.isFinite(Date.parse(t)),'수집 시각 확인')
+  date(t.slice(0,10))
+  return kst(Date.parse(t))
+ }
+ const meta=raw.metadata,start=date(meta.period_start),end=date(meta.period_end),collected=stamp(meta.collected_at)
+ require(!meta.partial&&!raw.partial&&meta.timezone==='Asia/Seoul'&&snsDate(start,89)===end&&end<=collected&&collected<=kst(Date.now()),'90일 기간 또는 부분 수집 확인')
+ const accounts={},out={version:1,start,end,collected,accounts}
+ const put=(o,k,v)=>{require(!Object.hasOwn(o,k),'중복 항목 확인');o[k]=v}
+ const value=(x,k='',decimal=false)=>{
+  if(x===null)return 'NA'
+  const signed=['Net followers','net_followers (official name not provided)','previous_period_value','pct_change_vs_previous'].includes(k)
+  require((decimal?Number.isFinite(x):Number.isSafeInteger(x))&&Math.abs(x)<=1e11&&(x>=0||signed),'수치 확인')
+  return x
+ }
+ const slot=r=>{
+  const id=Object.keys(roster).find(k=>roster[k].account===r.account&&roster[k].platform===r.platform)
+  require(id&&/^a[0-5]$/.test(id),'계정 확인')
+  return id
+ }
+ const same=r=>{
+  require(stamp(r.collected_at)===collected&&!r.partial&&(!r.status||r.status==='available'),'수집일 또는 상태 확인')
+ }
+ const windowOf=r=>{
+  same(r)
+  require(r.period_start===start&&r.period_end===end,'계정별 조회 기간 불일치')
+  return accounts[slot(r)]
+ }
+ for(const r of raw.accounts){
+  same(r)
+  const a={platform:r.platform,account:r.account}
+  for(const k of ['followers','following','post_count','followers_in_accounts_list']){
+   if(k!=='followers_in_accounts_list'||Object.hasOwn(r,k))a[k]=value(r[k])
+  }
+  put(accounts,slot(r),a)
+ }
+ require(Object.keys(accounts).length===6,'프로필 6개 필요')
+ const allowed=["Account Content Reposts","Aggregated account level views from FB","Aggregated account level views from IG and FB","Bio link taps","Business address taps","Clicks (profile links)","Comments","Content interactions","Follower demographics","Followers","Followers (period series)","Likes","Link page views","Most active times","Net followers","Number of Posts","Number of Reels","Number of Stories","Profile Visits","Profile activity","Quotes","Replies","Reposts","Saves","Shares","Viewers","Views","net_followers (official name not provided)"],daily=["Content interactions","Followers (period series)","Likes","Net followers","Profile Visits","Quotes","Replies","Reposts","Viewers","Views"],post=["Average watch time","Comment rate","Comments","Content interactions","Follows","Like rate","Likes","Product taps","Profile activity","Profile visits","Quotes","Reels Retention Graph","Reels skip rate","Replies","Repost rate","Reposts","Save rate","Saves","Share rate","Shares","Viewers","Views","Watch time"],history=["Account Content Reposts","Aggregated account level views from FB","Aggregated account level views from IG and FB","Bio link taps","Business address taps","Clicks (profile links)","Comments","Content interactions","Content interactions_previous_7d","Follower demographics","Followers","Followers (period series)","Following_after_cleanup","Following_before_cleanup","Likes","Link page views","Most active times","Net followers","Non_mutual_after","Non_mutual_before","Non_mutual_under_10k_followers","Number of Posts","Number of Reels","Number of Stories","Profile Visits","Profile activity","Quotes","Replies","Reposts","Saves","Shares","Viewers","Viewers_previous_7d","Views","Views_previous_7d","net_followers (official name not provided)"]
+ for(const r of raw.account_insights){
+  const a=windowOf(r),ig=a.platform==='instagram',m=r.metrics,stats={}
+  require((ig?['Views','Content interactions','Profile Visits']:['Views','Likes','Replies']).every(k=>Object.hasOwn(m,k))&&m.Views.value!=null,'계정 지표 누락')
+  for(const [k,v] of Object.entries(m)){
+   require(allowed.includes(k),'계정 지표명 확인')
+   const s={value:value(v.value,k)}
+   for(const f of ['previous_period_value','pct_change_vs_previous','non_follower','follower']){
+    if(Object.hasOwn(v,f))s[f]=value(v[f],f,f==='pct_change_vs_previous')
+   }
+   stats[k]=s
+  }
+  put(a,'metrics',stats)
+  const series=ig?r.daily_series:{Views:r.daily_views,'Followers (period series)':r.follower_trends_daily||[]}
+  if(!ig)for(const [key,list] of Object.entries(r.interaction_trends_daily||{})){
+   require(['likes','quotes','replies','reposts'].includes(key),'Threads 일별 항목 확인')
+   series[key[0].toUpperCase()+key.slice(1)]=list
+  }
+  for(const [k,rows] of Object.entries(series)){
+   require(daily.includes(k)&&Array.isArray(rows),'일별 지표 확인')
+   const points={}
+   for(const p of rows){
+    require(date(p.date)>=start&&p.date<=end,'일별 자료 기간 초과')
+    put(points,p.date,value(p.value,k))
+   }
+   if(rows.length)(a.daily??={})[k]=points
+  }
+  if(ig||stats.Views.value||series.Views.length)require(series.Views.length===90&&series.Views.every(p=>p.value!==null),'일별 조회 90일 필요')
+ }
+ require(Object.values(accounts).every(a=>a.metrics),'인사이트 6개 필요')
+ const flat=(m,keys)=>{
+  const v={}
+  require(Object.keys(m).length,'지표 누락')
+  for(const [k,x] of Object.entries(m)){
+   require(keys.includes(k),'세부 지표명 확인')
+   if(keys===post&&typeof x==='string'&&/( rate|[Ww]atch time)$/.test(k)){
+    require(/^[0-9hms.% ]{1,32}$/.test(x),'비율 또는 시간 확인');v[k]=x
+   }else v[k]=value(x,k)
+  }
+  return v
+ }
+ for(const r of raw.post_insights){
+  const a=windowOf(r),ig=a.platform==='instagram',t=r.published_at,f=r.format,link=r.permalink
+  require(typeof t==='string'&&/^20\d\d-\d\d-\d\d[T ]\d\d:\d\d:\d\d([+-]\d\d:\d\d)?$/.test(t)&&Number.isFinite(Date.parse(t))&&date(t.slice(0,10))>=start&&t.slice(0,10)<=end,'게시 시각 확인')
+  if(ig)stamp(t)
+  let id
+  if(f==='story'){
+   require(ig&&link===null,'스토리 확인');id='s'+Math.floor(Date.parse(t)/1000)
+  }else{
+   const match=ig?/^https:\/\/www\.instagram\.com\/(?:p|reel)\/([\w-]{1,100})\/?$/.exec(link):/^https:\/\/www\.threads\.com\/@[\w.]+\/post\/([\w-]{1,100})\/?$/.exec(link)
+   require(match&&(ig||link.startsWith('https://www.threads.com/@'+a.account+'/post/'))&&(f==='post'||ig&&f==='reel'),'콘텐츠 링크 확인')
+   id='p'+match[1]
+  }
+  const p={published_at:t,format:f,listed:flat(r.list_metrics,post)}
+  if(link)p.permalink=link
+  if(r.individual_metrics&&Object.keys(r.individual_metrics).length){
+   p.detail=flat(r.individual_metrics,post)
+   for(const k in p.detail)require(!Object.hasOwn(p.listed,k)||p.listed[k]===p.detail[k],'콘텐츠 수치 불일치')
+  }
+  put(a.posts??={},id,p)
+ }
+ for(const r of raw.existing_records){
+  const a=accounts[slot(r)],s=date(r.period_start),e=date(r.period_end)
+  require(s<=e&&e<=collected,'기존 보고 기간 확인')
+  put(a.records??={},s+'_'+e,{period_start:s,period_end:e,metrics:flat(r.metrics,history)})
+ }
+ out.postCount=raw.post_insights.length
+ out.recordCount=raw.existing_records.length
+ const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(canon(out))))
+ out.digest=Array.from(new Uint8Array(hash),b=>b.toString(16).padStart(2,'0')).join('')
+ await snsVerify(end,out)
+ return out
+}
+function mountMuseImport(){
+ const box=add(panel,'details')
+ add(box,'summary','뮤즈 주간 수집')
+ add(box,'p','6개 계정의 90일 JSON을 선택하면 저장 전에 기간과 중복을 확인합니다. 기존 자료는 변경하지 않습니다.')
+ const report=add(box,'div','','vnotice');report.setAttribute('role','status')
+ let ready=null,busy=false
+ const check=btn(box,'연결 확인',()=>run(async()=>{
+  ready=null
+  const last=latest()
+  const saved=await read(last)
+  await snsVerify(last,saved)
+  say('읽기 확인 · '+last+' · 계정 6개 · 저장 없음')
+ }))
+ const field=add(box,'input')
+ field.type='file';field.accept='.json,application/json';field.setAttribute('aria-label','뮤즈 수집 JSON')
+ field.style.cssText='display:block;width:100%;max-width:100%;box-sizing:border-box;margin:10px 0'
+ const save=btn(box,'검증한 자료 저장',()=>run(async()=>{
+  const b=ready
+  ready=null
+  if(!b)return
+  if(await duplicate(b))return
+  live()
+  if(b.end<=latest())throw {reason:'기존 기간보다 늦은 종료일 필요'}
+  const ref=dbPath('socialInsights/'+b.end)
+  say('저장 결과 확인 중')
+  try{await dbSDK.set(ref,{...b,by:uid,at:dbSDK.serverTimestamp()})}
+  catch{if(await duplicate(b))return;throw {reason:'저장 실패 · 권한 및 연결 확인'}}
+  const stored=await read(b.end)
+  await snsVerify(b.end,stored)
+  if(stored.digest!==b.digest||stored.by!==uid||!Number.isSafeInteger(stored.at))throw {reason:'저장 결과 대조 실패'}
+  say('저장 확인 · '+summary(b))
+ }))
+ save.disabled=true
+ const say=s=>report.textContent=s
+ const connected=()=>{if(!ok()||uid!==muse||!online)throw {reason:'뮤즈 로그인 및 연결 확인 필요'}}
+ const live=()=>{connected();if(!verifiedData||data.snsNotice)throw {reason:'기존 자료 확인 필요'}}
+ function latest(){
+  live()
+  const key=Object.keys(data.snsReady).sort().at(-1)
+  if(!key)throw {reason:'기준 자료 확인 필요'}
+  return key
+ }
+ async function read(key){
+  // The listener may still be validating the new snapshot after set resolves.
+  // Read back and independently verify the acknowledged row.
+  connected()
+  const s=await dbSDK.get(dbPath('socialInsights/'+key))
+  connected()
+  return s.val()
+ }
+ async function duplicate(b){
+  const v=await read(b.end)
+  if(!v)return false
+  await snsVerify(b.end,v)
+  if(v.digest!==b.digest)throw {reason:'동일 종료일 자료 불일치 · 덮어쓰기 차단'}
+  say('동일 자료 · '+summary(b)+' · 저장 생략')
+  return true
+ }
+ function summary(b){return b.start+' ~ '+b.end+' · 계정 6개 · 콘텐츠 '+b.postCount+'건 · 기록 '+b.recordCount+'건 · '+b.digest.slice(0,12)}
+ async function run(job){
+  if(busy)return
+  busy=true;check.disabled=field.disabled=save.disabled=true
+  say('확인 중…')
+  try{live();await job()}
+  catch(e){ready=null;say(e?.reason||'확인 실패 · 파일 형식과 연결 상태를 확인한 뒤 같은 파일로 재검증하세요.')}
+  finally{busy=false;check.disabled=field.disabled=false;save.disabled=!ready}
+ }
+ field.onchange=()=>run(async()=>{
+  ready=null
+  const file=field.files[0];field.value=''
+  if(!file||file.size>4194304)throw {reason:'4MB 이하 JSON 필요'}
+  const b=await museSnapshot(JSON.parse(await file.text()),data.snsReady[latest()].accounts)
+  if(await duplicate(b))return
+  if(b.end<=latest())throw {reason:'기존 기간보다 늦은 종료일 필요'}
+  ready=b;say('검증 완료 · '+summary(b))
+ })
+}
+
+function snsDate(day,offset){
  return new Date(Date.parse(day+'T00:00:00Z')+86400000*offset).toISOString().slice(0,10)
 }
 function snsDecode(v){
@@ -1537,6 +1733,7 @@ function socialDashboard(root,accounts,batch,settings){
       }
 
       function other(){
+        if(mode==="social"&&uid===muse)mountMuseImport();
         if(mode!=='social'||me||uid===muse){
           const d=add(panel,'details');add(d,'summary','＋ '+panes[mode]+' 기록 추가');
           const f=add(d,'form');
