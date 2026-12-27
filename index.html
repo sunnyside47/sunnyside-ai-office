@@ -1201,7 +1201,9 @@ async function museSnapshot(raw,roster){
    require(['likes','quotes','replies','reposts'].includes(key),'Threads 일별 항목 확인')
    series[key[0].toUpperCase()+key.slice(1)]=list
   }
-  for(const [k,rows] of Object.entries(series)){
+  for(const [key,rows] of Object.entries(series)){
+   const k=ig&&key==='Followers'?'Followers (period series)':key
+   require(key===k||!Object.hasOwn(series,k),'팔로워 일별 지표 중복')
    require(daily.includes(k)&&Array.isArray(rows),'일별 지표 확인')
    const points={}
    for(const p of rows){
@@ -1230,14 +1232,15 @@ async function museSnapshot(raw,roster){
   if(ig)stamp(t)
   let id
   if(f==='story'){
-   require(ig&&link===null,'스토리 확인');id='s'+Math.floor(Date.parse(t)/1000)
+   const story=typeof link==='string'&&/^https:\/\/www\.instagram\.com\/stories\/([\w.]+)\/\d{1,30}\/?$/.exec(link)
+   require(ig&&(link===null||(story&&story[1]===a.account)),'스토리 확인');id='s'+Math.floor(Date.parse(t)/1000)
   }else{
    const match=ig?/^https:\/\/www\.instagram\.com\/(?:p|reel)\/([\w-]{1,100})\/?$/.exec(link):/^https:\/\/www\.threads\.com\/@[\w.]+\/post\/([\w-]{1,100})\/?$/.exec(link)
    require(match&&(ig||link.startsWith('https://www.threads.com/@'+a.account+'/post/'))&&(f==='post'||ig&&f==='reel'),'콘텐츠 링크 확인')
    id='p'+match[1]
   }
   const p={published_at:t,format:f,listed:flat(r.list_metrics,post)}
-  if(link)p.permalink=link
+  if(link&&f!=='story')p.permalink=link
   if(r.individual_metrics&&Object.keys(r.individual_metrics).length){
    p.detail=flat(r.individual_metrics,post)
    for(const k in p.detail)require(!Object.hasOwn(p.listed,k)||p.listed[k]===p.detail[k],'콘텐츠 수치 불일치')
