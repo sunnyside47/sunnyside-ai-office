@@ -1272,6 +1272,7 @@ function mountMuseImport(){
  const field=add(box,'input')
  field.type='file';field.accept='.json,application/json';field.setAttribute('aria-label','뮤즈 수집 JSON')
  field.style.cssText='display:block;width:100%;max-width:100%;box-sizing:border-box;margin:10px 0'
+ const retry=btn(box,'선택한 파일 다시 검증',()=>validateFile())
  const save=btn(box,'검증한 자료 저장',()=>run(async()=>{
   const b=ready
   ready=null
@@ -1317,21 +1318,30 @@ function mountMuseImport(){
  function summary(b){return b.start+' ~ '+b.end+' · 계정 6개 · 콘텐츠 '+b.postCount+'건 · 기록 '+b.recordCount+'건 · '+b.digest.slice(0,12)}
  async function run(job){
   if(busy)return
-  busy=true;check.disabled=field.disabled=save.disabled=true
+  busy=true;retry.disabled=check.disabled=field.disabled=save.disabled=true
   say('확인 중…')
   try{live();await job()}
   catch(e){ready=null;say(e?.reason||'확인 실패 · 파일 형식과 연결 상태를 확인한 뒤 같은 파일로 재검증하세요.')}
-  finally{busy=false;check.disabled=field.disabled=false;save.disabled=!ready}
+  finally{busy=false;retry.disabled=check.disabled=field.disabled=false;save.disabled=!ready}
  }
- field.onchange=()=>run(async()=>{
+ const validateFile=()=>run(async()=>{
   ready=null
-  const file=field.files[0];field.value=''
-  if(!file||file.size>4194304)throw {reason:'4MB 이하 JSON 필요'}
-  const b=await museSnapshot(JSON.parse(await file.text()),data.snsReady[latest()].accounts)
+  const file=field.files[0]
+  if(!file)throw {reason:'선택한 파일이 없습니다. JSON 파일을 선택해 주세요.'}
+  if(!file.size||file.size>4194304)throw {reason:'내용이 있는 4MB 이하 JSON 필요'}
+  say('파일 읽는 중 · '+file.name)
+  let raw
+  try{raw=JSON.parse((await file.text()).replace(/^\uFEFF/,''))}
+  catch(e){throw {reason:e instanceof SyntaxError?'JSON 형식 오류':'파일 읽기 실패 · 파일을 다시 선택하세요.'}}
+  say('기간과 계정 검증 중')
+  const b=await museSnapshot(raw,data.snsReady[latest()].accounts)
+  say('기존 자료와 대조 중')
   if(await duplicate(b))return
   if(b.end<=latest())throw {reason:'기존 기간보다 늦은 종료일 필요'}
   ready=b;say('검증 완료 · '+summary(b))
  })
+ field.onchange=validateFile
+ say('파일 선택 후 자동 검증합니다. 결과가 보이지 않으면 선택한 파일 다시 검증을 누르세요.')
 }
 
 function snsDate(day,offset){
