@@ -1843,6 +1843,29 @@ function socialDashboard(root,accounts,batch,settings){
               }catch{log.textContent='이력을 불러올 수 없습니다.'}
             });
           }
+          if(uid===pickle && r.by===uid && r.at>=1798470000000 && !prev && state==='new' && data.candidates[id] && !data.contests[id]){
+            const auto=add(item,'details');
+            add(auto,'summary','조건부 자동응모 · B안');
+            add(auto,'p','모든 조건을 확인한 신규 건만 시작하세요. 시작 후 응모 중 상태를 확인한 다음 외부 폼을 한 번만 제출하세요. 결과가 불확실하면 재제출하지 마세요.');
+            const b=add(auto,'form');
+            const kind=options(b,'유형',{'':'유형 선택',quiz:'객관적 정답 퀴즈',vote:'여비님이 답을 지정한 투표'});
+            kind.required=true;kind.name='kind';
+            const fields=options(b,'제공 항목',{'':'제공 항목 선택',none:'없음',name:'이름',phone:'휴대폰',email:'이메일','name-phone':'이름·휴대폰','name-email':'이름·이메일','phone-email':'휴대폰·이메일','name-phone-email':'이름·휴대폰·이메일'});
+            fields.required=true;fields.name='fields';
+            const checks=['공식 주최자와 참여 자격·접수 기간 확인, 무료 무로그인','인증·캡차·SNS 미션·AI 금지·개인 의견·추가 문항 없음','응모 및 경품 지급 목적만, 추가 개인정보·마케팅·제3자 제공 없음','세 회차 및 과거 이력과 폼 주소 대조 완료, 중복 의심 없음'];
+            for(const title of checks){
+              const l=add(b,'label'),c=add(l,'input');c.type='checkbox';c.required=true;c.style.width='auto';add(l,'span',title)
+            }
+            submit(b,'조건부 응모 시작',async v=>{
+              const all=rows();
+              if(!b.checkValidity()||data.workflow[id]||!all[id]||!/^\d{4}-\d{2}-\d{2}$/.test(r.due)||r.due<new Date(Date.now()+32400000).toISOString().slice(0,10))throw {userText:'마감일 또는 상태를 확인하세요.'};
+              const urlKey=x=>String(x||'').split(/[?#]/)[0].replace(/\/+$/,'');
+              if(Object.entries(all).some(([k,t])=>k!==id&&(urlKey(r.url)===urlKey(t.url)||normalize(t.title)===normalize(r.title))))throw {userText:'같은 주소 또는 제목이 있어 자동응모를 중단합니다.'};
+              const note='B1:'+v.kind+':'+v.fields+':official-free-public-eligible-consent-checked-unique';
+              await dbSDK.update(dbSDK.ref(db,'v2'),change(id,null,'applying',note,uid));
+              return '조건부 응모 시작 기록 완료 · 응모 중 상태 확인 후 1회만 제출하세요.';
+            });
+          }
           if(!next[state])return;
           const f=add(item,'form');
           add(f,'small','상태와 근거만 기록합니다. 외부 제출·발송은 별도 승인이 필요합니다.');
