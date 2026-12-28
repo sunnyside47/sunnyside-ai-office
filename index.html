@@ -160,6 +160,12 @@ details.task-times>small:nth-of-type(4){border-top:1px solid #cadad3;padding-top
 #officeV2 [aria-pressed=true]{background:#16483c;color:white}
 #officeV2 .vstats{display:grid;grid-template-columns:repeat(6,1fr);gap:7px;margin:14px 0}
 #officeV2 .vstats div{padding:12px;background:#eef5f1;border-radius:12px}
+#officeV2 .vstats button{min-width:0;padding:11px 8px;border-radius:12px;background:#eef5f1;color:#173c33;text-align:left;border:2px solid transparent}
+#officeV2 .vstats button:hover{border-color:#699889}
+#officeV2 .vstats button[aria-pressed=true]{color:#18382f;background:#ffda81;border-color:#ce9225}
+#officeV2 .vstats button small{color:inherit;white-space:nowrap}
+#officeV2 .vstats button:focus-visible{outline:3px solid #18584b;outline-offset:2px}
+@media(max-width:420px){#officeV2 .vstats button{padding:8px 5px}}
 #officeV2 .vstats div:first-child{background:#ffda81}
 #officeV2 .vstats strong{display:block;line-height:1.2;font-size:25px;font-variant-numeric:tabular-nums}
 #officeV2 .vmeta,#officeV2 small{font-size:13px;color:#4a675e}
@@ -1048,15 +1054,12 @@ function change(id,current,state,note,uid){
  const data={state,note,by:uid,at:{'.sv':'timestamp'},seq}
  return {[`workflow/${id}`]:{...data,event},[`activity/${id}/${event}`]:data}
 }
-function totals(rows,workflow={}){
- const counts={total:0,applied:0}
- for(const [k,r] of Object.entries(rows)){
-  const s=workflow[k]?.state||r.status||r.state
-  counts.total++
-  counts[s]=(counts[s]||0)+1
-  if(['wait','miss','won','received','check'].includes(s))counts.applied++
- }
- return counts
+const contestGroups={total:'전체',applied:'응모 완료',wait:'발표 대기',hold:'보류',miss:'미당첨',won:'당첨'};
+function inGroup(group,state){
+ if(group==='total')return true;
+ if(group==='applied')return ['wait','check','miss','won','received'].includes(state);
+ if(group==='won')return state==='won'||state==='received';
+ return state===group;
 }
 
 
@@ -1801,9 +1804,18 @@ function socialDashboard(root,accounts,batch,settings){
         required(form,'연도·회차','edition','text',100);required(form,'공식 공고 URL','url','url',1600);
         required(form,'접수 마감일','due','date');
         const bar=add(panel,'div','','vline'),q=add(bar,'input');
-        q.type='search';q.placeholder='제목, 주최 기관, 원본 ID 검색';q.setAttribute('aria-label',q.placeholder);
-        const status=options(bar,'진행 상태',{'':'전체 상태',...captions});
+        q.type='search';q.placeholder='제목, 주최 기관, 상태, 원본 ID 검색';q.setAttribute('aria-label',q.placeholder);
+        const status=options(bar,'진행 상태',contestGroups);
+        stats.setAttribute('role','group');stats.setAttribute('aria-label','공모전·이벤트 상태 필터');
+        const tiles=Object.entries(contestGroups).map(([key,label])=>{
+          const button=add(stats,'button');button.type='button';
+          add(button,'small',label);
+          const value=add(button,'strong');
+          button.onclick=()=>{status.value=key;reset()};
+          return {key,button,value};
+        });
         const count=add(panel,'div','','vmeta'),list=add(panel,'div'),pager=add(panel,'div','','vline');
+        count.setAttribute('role','status');
         let page=0;
         function reset(){page=0;draw()}
         q.oninput=status.onchange=reset;
@@ -1815,7 +1827,7 @@ function socialDashboard(root,accounts,batch,settings){
           if(similar.length&&!confirm(`제목 또는 주소가 일치하는 ${similar.length}건이 있습니다.\n${similar.slice(0,4).map(id=>rows()[id].title).join('\n')}\n별도 행사로 등록할까요?`))return;
           if(!ok()||!online||!verifiedData)return;
           await dbSDK.set(dbPath('candidates/'+key),value);
-          if(ok()){d.open=false;q.value='';status.value='new';reset()}
+          if(ok()){d.open=false;q.value='';status.value='total';reset()}
           return '후보를 등록했습니다.';
         });
         function detail(id,r,state){
@@ -1882,12 +1894,14 @@ function socialDashboard(root,accounts,batch,settings){
         function draw(){
           const imported=Object.keys(data.contests).length,delta=imported-data.baseline.count;
           verifiedLabel.textContent=` · ${data.verifiedKst} 기준 원본 ${imported}건 일치`;
-          const all=rows(),summary=totals(all,data.workflow),term=normalize(q.value);
-          stats.replaceChildren();list.replaceChildren();pager.replaceChildren();
-          for(const [k,t] of Object.entries({total:'전체',applied:'응모 완료',wait:'발표 대기',hold:'보류',miss:'미당첨',won:'당첨'})){
-            const tile=add(stats,'div');add(tile,'small',t);add(tile,'strong',String((summary[k]||0)+(k==='won'?summary.received||0:0)));
+          const all=rows(),term=normalize(q.value);
+          list.replaceChildren();pager.replaceChildren();
+          const found=Object.entries(all).filter(([id,r])=>!term||normalize([r.title,r.org,r.id,r.edition,captions[stateOf(id,r)]].join(' ')).includes(term));
+          for(const {key,button,value} of tiles){
+            value.textContent=String(found.filter(([id,r])=>inGroup(key,stateOf(id,r))).length);
+            button.setAttribute('aria-pressed',String(key===status.value));
           }
-          const matches=Object.entries(all).filter(([id,r])=>(!status.value||stateOf(id,r)===status.value)&&normalize([r.title,r.org,r.id,r.edition].join(' ')).includes(term))
+          const matches=found.filter(([id,r])=>inGroup(status.value,stateOf(id,r)))
             .sort(([,a],[,b])=>(b.at||0)-(a.at||0)||Number(b.source==='board_extra_items')-Number(a.source==='board_extra_items')||(b.ordinal||0)-(a.ordinal||0));
           const pages=Math.max(1,Math.ceil(matches.length/10));page=Math.min(page,pages-1);
           count.textContent=`검색 결과 ${matches.length}건 · 최초 이관 ${data.baseline.count}건${delta?` · 추가 이관 ${delta}건`:""} · 직접 등록 ${Object.keys(data.candidates).length}건`;
