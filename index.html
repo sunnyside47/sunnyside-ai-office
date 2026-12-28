@@ -253,6 +253,7 @@ details.task-times>small:nth-of-type(4){border-top:1px solid #cadad3;padding-top
 <div class="studio"><div class="winterBar"><strong>팀 현황</strong><button type="button" id="motion">Ⅱ 움직임 끄기</button></div><canvas id="winter" width="384" height="128" aria-label="피클 크롱, 도쿄 뽀로로, 뮤즈 루피의 사무실"></canvas><div class="seats" id="seats"></div></div>
 <details id="officeV2" hidden><summary>통합 대시보드</summary></details>
 <details id="pulsePanel" hidden><summary>감지 기록 · 최근 24시간</summary><div id="pulseStats"></div><small>한국 시간 · 인증 없는 참고용 수신 기록입니다. 전송 실패도 공백으로 표시됩니다. 분당 첫 신호만 집계하며, 예상 건수는 관측 기간과 설정 주기로 계산해 100%를 넘을 수 있습니다. 도쿄는 업무 완료 시각만 표시합니다.</small></details>
+<div id="legacyBoard" hidden inert style="display:none">
 <div class="bar"><div><h1>업무 보드</h1><small id="sync"></small> <small id="date"></small></div>
 <div class="flex"><button class="muted" id="talk">공용 대화 ↓</button><button id="new" hidden>＋ 새 업무 배정</button></div></div>
 <p id="feedback" role="status"></p>
@@ -272,7 +273,7 @@ details.task-times>small:nth-of-type(4){border-top:1px solid #cadad3;padding-top
 <div id="delays" role="status" hidden></div><div id="filters"></div><input type="search" hidden id="findTask" placeholder="업무·결과 검색" aria-label="업무·결과 검색"><div id="room"></div><div id="tasks"></div><div id="boardPages"></div></section>
 <aside><h2>공용 대화</h2><div id="feed"></div>
 <form id="chat"><textarea name="message" aria-label="메시지" placeholder="메시지를 입력하세요" maxlength="10000" required></textarea><button>보내기</button></form>
-</aside></div></div>
+</aside></div></div></div>
 </main>
 <footer>Sunnyside AI Office · 업무 수는 저장된 상태 기준입니다.</footer>
 <script>
@@ -1947,7 +1948,7 @@ function socialDashboard(root,accounts,batch,settings){
     dbSDK.get(dbPath(gate)).then(s=>{
       if(!current()||(uid!==muse&&s.val()!==365))return;
       root.hidden=false;root.ontoggle=openPane;
-      if(root.open)openPane();
+      if(root.open)openPane();else root.open=true;
     }).catch(()=>{ /* Keep the legacy board available until access is granted. */ });
     return ()=>{active=false;clear();root.ontoggle=null;root.open=false;root.hidden=true;box.remove()};
   }
