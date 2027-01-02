@@ -1068,6 +1068,7 @@ function inGroup(group,state){
     if(uid!==muse)panes.contests='공모전·이벤트';
     if(canReport)panes.surveys='설문';
     if(uid!==pickle)panes.social='SNS';
+    panes.studio='협업실';
     if(me)panes.finance='수입·비용';
     const captions={new:'신규 후보',review:'검토 중',making:'제작 중',ready:'응모 승인',applying:'응모 중',wait:'발표 대기',check:'결과 확인 중',hold:'직접 응모 보류',miss:'미당첨',won:'당첨',received:'수령 완료',excluded:'제외'};
     const next={new:['review'],...(canReport?{ready:['applying'],applying:['wait','review'],wait:['check','miss','won'],check:['miss','won']}:{}),...(me?{review:['ready','making','excluded'],hold:['ready','making','excluded'],making:['ready','excluded'],won:['received'],miss:['check'],excluded:['review']}:{})};
@@ -1116,6 +1117,12 @@ function inGroup(group,state){
         stops.push(dbSDK.onValue(ref,s=>{if(ok())fn(s.val())},()=>fail('읽기 권한을 확인하세요')));
       }
       watch(dbSDK.ref(db,'.info/connected'),v=>{online=v===true;net.textContent=online?'● 실시간 연결 · 한국 시간':'연결 대기 · 저장 중지';});
+      if(mode==='studio'){
+        import('./relay.js').then(({mount})=>{
+          if(ok())mount({uid,owner,people,add,btn,options,when,panel,problem,watch,ok,online:()=>online,dbSDK,path});
+        }).catch(()=>fail('협업실 로드 실패'));
+        return;
+      }
       const rows=()=>({...data.contests,...data.candidates});
       const stateOf=(id,r)=>data.workflow[id]?.state||r.status||r.state;
       function submit(form,caption,handler){
@@ -2015,7 +2022,7 @@ function socialDashboard(root,accounts,batch,settings){
   function render(data,uid){
     const feed=el('feed');
     feed.replaceChildren();
-    for(const message of Object.values(data.messages||{}).slice(-60)){
+    for(const message of Object.values(data.messages||{}).filter(m=>m?.kind!=="relay1").slice(-60)){
       if(!message) continue;
       const row=line(feed,'article','');
       line(row,'strong',people[message.authorUid]||'미확인');
